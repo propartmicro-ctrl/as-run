@@ -1278,7 +1278,7 @@ const pushSched=()=>{if(!S.cfg)return null;const m=monday(today()),st=monday(C()
  return{tz:TZ,streak:streak(),goal:C().noRace?'':C().goal||'',w}};
 const pushCur=async()=>{if(!PUSH_OK)return null;try{const r=await Promise.race([navigator.serviceWorker.ready,new Promise(z=>setTimeout(()=>z(null),5000))]);return r?{r,s:await r.pushManager.getSubscription()}:null}catch(e){return null}};
 const pushSave=async s=>{const j=s.toJSON();const{error}=await sb.from('push_subs').upsert({endpoint:j.endpoint,user_id:S.uid,p256dh:j.keys.p256dh,auth:j.keys.auth,tz:TZ,ua:navigator.userAgent.slice(0,200)});if(error)throw{code:'db'}};
-const pushOn=async()=>{if(!CFG.VAPID_PUBLIC_KEY)throw{code:'no_key'};const perm=await Notification.requestPermission();if(perm!=='granted')throw{code:'denied'};
+const pushOn=async()=>{if(!CFG.VAPID_PUBLIC_KEY&&sb){try{const{data}=await sb.functions.invoke('notify',{body:{action:'vapid'}});if(data&&data.key)CFG.VAPID_PUBLIC_KEY=data.key}catch(e){}}if(!CFG.VAPID_PUBLIC_KEY)throw{code:'no_key'};const perm=await Notification.requestPermission();if(perm!=='granted')throw{code:'denied'};
  const c=await pushCur();if(!c)throw{code:'sw'};let s=c.s;if(!s)s=await c.r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(CFG.VAPID_PUBLIC_KEY)});await pushSave(s);pushHere=true};
 const pushOff=async()=>{const c=await pushCur();if(c&&c.s){try{await sb.from('push_subs').delete().eq('endpoint',c.s.endpoint)}catch(e){}try{await c.s.unsubscribe()}catch(e){}}pushHere=false};
 const pushCheck=async()=>{if(!sb||!S.uid||S.demo)return;const c=await pushCur();pushHere=!!(c&&c.s&&Notification.permission==='granted');if(pushHere&&S.notif&&S.notif.on)pushSave(c.s).catch(()=>{});renderNotif()};

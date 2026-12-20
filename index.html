@@ -234,7 +234,7 @@ ol.how{padding-left:20px;margin:8px 0}ol.how li{margin:4px 0}
   <div class="card"><h2>Strava</h2><div class="st2" id="sStat">Non connecté</div><p class="sub" style="margin:0">Importe tes courses enregistrées sur Strava, avec le type de séance reconnu automatiquement.</p><div class="bt" id="sBtn"></div></div>
   <div class="card"><h2>Garmin Connect</h2><div class="st2" id="gaStat">Non connecté</div><p class="sub" style="margin:0">Tes séances arrivent dans le calendrier Garmin puis sur ta montre, avec l’allure cible de chaque bloc. Tes courses reviennent ici automatiquement.</p><div class="bt" id="gaBtn"></div></div>
   <div class="card"><h2>Suivi GPS</h2><div class="st2"><span class="ok2">Intégré à l’appli</span></div><p class="sub" style="margin:0">Course enregistrée par ton téléphone, avec alarmes vocales et vibrations quand tu sors de ta zone d’allure.</p><div class="bt"><button class="b2" id="gBtn">Course libre avec GPS</button></div></div>
-  <div class="card"><h2>Fichiers de ta montre</h2><div class="st2"><span class="ok2">Sans compte à connecter</span></div><p class="sub" style="margin:0">Importe tes courses exportées de Garmin Connect, Strava, Coros, Suunto ou Polar, ou copiées depuis ta montre : fichiers .fit, .gpx, .tcx ou .zip.</p><div class="bt"><button class="b1" id="fiBtn">Importer des fichiers</button><button class="lnk" id="fiHow">Comment exporter ?</button><input type="file" id="fiIn" multiple hidden></div></div>
+  <div class="card"><h2>Fichiers de ta montre</h2><div class="st2"><span class="ok2">Sans compte à connecter</span></div><p class="sub" style="margin:0">Importe tes courses, sorties vélo et natation exportées de Strava, Garmin Connect, Coros, Suunto ou Polar, ou copiées depuis ta montre : fichiers .fit, .gpx, .tcx ou .zip. Gratuit, sans abonnement.</p><div class="bt"><button class="b1" id="fiBtn">Importer des fichiers</button><button class="lnk" id="fiHow">Comment exporter ?</button><input type="file" id="fiIn" multiple hidden></div></div>
   <div class="card"><h2>Rappels</h2><div class="st2" id="nStat">Désactivés</div><p class="sub" style="margin:0">Un rappel le jour de ta séance, une relance si tu en manques une, et ton bilan chaque dimanche soir.</p><div class="bt" id="nBtn"></div></div>
  </div>
 </section>
@@ -734,7 +734,7 @@ let EXT=[],asLast='',asBusy=false;try{EXT=JSON.parse(localStorage.getItem('as_ex
 /* this app's own XP events: one per run, one per perfect week, plus rides and swims imported from Strava */
 const asOwn=()=>{if(!S||S.demo)return[];const out=S.runs.map(r=>({app:'run',id:String(r.id),day:r.date,xp:Math.max(0,Math.round(r.xp||0)),label:((T[r.t]&&T[r.t].n)||'Course').slice(0,60)}));
  {let m=monday(C().start);const end=monday(today());while(m<=end){if(weekState(m).perfect)out.push({app:'run',id:'perf-'+m,day:m,xp:PERF,label:'Semaine parfaite'});m=addD(m,7)}}
- (S.xev||[]).forEach(e=>out.push(e));return out};
+ (S.xev||[]).forEach(e=>out.push({app:e.app,id:e.id,day:e.day,xp:e.xp,label:e.label}));return out};
 const asOthers=()=>{const mine=new Set((S&&S.xev||[]).map(e=>e.app+':'+e.id));return EXT.filter(e=>e.app!=='run'&&!mine.has(e.app+':'+e.id))};
 const asTot=()=>xpTot()+(S&&S.xev||[]).reduce((a,e)=>a+e.xp,0)+asOthers().reduce((a,e)=>a+(+e.xp||0),0);
 /* weekly boss shared by every AS app: same names, same order and same scaling as AS Lift */
@@ -1430,23 +1430,23 @@ const parseFit=buf=>{const v=new DataView(buf),hs=v.getUint8(0);if(buf.byteLengt
   const x={};d.f.forEach(f=>{x[f.n]=rd(o+f.o,f.s,f.b,d.le)});
   if(d.g===18)ses.push(x);else{if(x[253]!=null&&x[5]!=null&&x[5]!==0xffffffff){ts0=x[253];loc=x[5]}}}
  const bad=x=>x==null||x===0xffffffff;
- return ses.filter(s=>s[5]===1||s[5]==null||s[5]===255).map(s=>{const st=s[2];if(bad(st))return null;const sec=!bad(s[8])?s[8]/1000:!bad(s[7])?s[7]/1000:0,dist=bad(s[9])?0:s[9]/100;
+ return ses.map(s=>{const sp=s[5]===1||s[5]==null||s[5]===255?'run':s[5]===2&&s[6]!==28?'ride':s[5]===5?'swim':null;if(!sp)return null;const st=s[2];if(bad(st))return null;const sec=!bad(s[8])?s[8]/1000:!bad(s[7])?s[7]/1000:0,dist=bad(s[9])?0:s[9]/100;
   const off=ts0!=null?loc-ts0:-new Date((st+FIT_EPOCH)*1000).getTimezoneOffset()*60;
-  return{start:(st+FIT_EPOCH)*1000,off,sec,dist,hr:bad(s[16])||s[16]===255?null:s[16],name}}).filter(Boolean)};
+  return{sport:sp,start:(st+FIT_EPOCH)*1000,off,sec,dist,hr:bad(s[16])||s[16]===255?null:s[16],name}}).filter(Boolean)};
 const hav=(a,b)=>{const R=6371e3,r=Math.PI/180,dl=(b[0]-a[0])*r,dn=(b[1]-a[1])*r,x=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
 const parseXml=txt=>{const doc=new DOMParser().parseFromString(txt,'application/xml');if(doc.querySelector('parsererror'))throw new Error('xml');return doc};
 const tz=ms=>-new Date(ms).getTimezoneOffset()*60;
-const parseGpx=txt=>{const doc=parseXml(txt),ty=(doc.querySelector('trk > type')||{}).textContent||'';if(ty&&!/run|course|^9$/i.test(ty.trim()))return[];
+const parseGpx=txt=>{const doc=parseXml(txt),ty=((doc.querySelector('trk > type')||{}).textContent||'').trim(),sp=!ty||/run|course|^9$/i.test(ty)?'run':/e-?bike/i.test(ty)?null:/cycl|bik|ride|v[ée]lo|^1$/i.test(ty)?'ride':/swim|nata/i.test(ty)?'swim':null;if(!sp)return[];
  const pts=[...doc.getElementsByTagName('trkpt')].map(e=>{const t=e.getElementsByTagName('time')[0];return[+e.getAttribute('lat'),+e.getAttribute('lon'),t?Date.parse(t.textContent):NaN]}).filter(q=>isFinite(q[0])&&isFinite(q[1]));
  if(pts.length<2||!isFinite(pts[0][2]))return[];let dist=0,sec=0;
  for(let i=1;i<pts.length;i++){const d=hav(pts[i-1],pts[i]),dt=(pts[i][2]-pts[i-1][2])/1000;dist+=d;if(dt>0&&dt<30&&d/dt>.6)sec+=dt}
  if(!sec)sec=(pts[pts.length-1][2]-pts[0][2])/1000;
- const nm=(doc.querySelector('trk > name')||{}).textContent||'';return[{start:pts[0][2],off:tz(pts[0][2]),sec,dist,hr:null,name:nm.trim()}]};
-const parseTcx=txt=>{const doc=parseXml(txt);return[...doc.getElementsByTagName('Activity')].filter(a=>!a.getAttribute('Sport')||/run/i.test(a.getAttribute('Sport'))).map(a=>{
+ const nm=(doc.querySelector('trk > name')||{}).textContent||'';return[{sport:sp,start:pts[0][2],off:tz(pts[0][2]),sec,dist,hr:null,name:nm.trim()}]};
+const parseTcx=txt=>{const doc=parseXml(txt);return[...doc.getElementsByTagName('Activity')].map(a=>{const sa=a.getAttribute('Sport')||'',sp=!sa||/run/i.test(sa)?'run':/bik/i.test(sa)?'ride':null;if(!sp)return null;
  const id=a.getElementsByTagName('Id')[0],laps=[...a.getElementsByTagName('Lap')];let sec=0,dist=0;
  laps.forEach(l=>{const t=l.getElementsByTagName('TotalTimeSeconds')[0],d=[...l.children].find(c=>c.localName==='DistanceMeters');sec+=t?+t.textContent:0;dist+=d?+d.textContent:0});
  const st=Date.parse(id?id.textContent:(laps[0]&&laps[0].getAttribute('StartTime'))||'');if(!isFinite(st)||!sec)return null;
- const nt=a.getElementsByTagName('Notes')[0];return{start:st,off:tz(st),sec,dist,hr:null,name:nt?nt.textContent.trim():''}}).filter(Boolean)};
+ const nt=a.getElementsByTagName('Notes')[0];return{sport:sp,start:st,off:tz(st),sec,dist,hr:null,name:nt?nt.textContent.trim():''}}).filter(Boolean)};
 const fileKind=n=>{n=n.toLowerCase().replace(/\.gz$/,'');return n.endsWith('.fit')?'fit':n.endsWith('.gpx')?'gpx':n.endsWith('.tcx')?'tcx':n.endsWith('.zip')?'zip':''};
 const readActs=async(name,buf,depth=0)=>{const gz=/\.gz$/i.test(name);if(gz)buf=await inflate(new Uint8Array(buf),'gzip');const k=fileKind(name);
  if(k==='fit')return parseFit(buf);if(k==='gpx')return parseGpx(new TextDecoder().decode(buf));if(k==='tcx')return parseTcx(new TextDecoder().decode(buf).replace(/^\s+/,''));
@@ -1458,11 +1458,26 @@ const fiImport=async files=>{files=[...files].filter(f=>fileKind(f.name));if(!fi
  if(!S.cfg){toast('Crée d’abord ton espace');return}toast('Lecture de '+files.length+' fichier'+(files.length>1?'s':'')+'…');
  const acts=[];let bad=0;for(const f of files){try{const a=await readActs(f.name,await f.arrayBuffer());if(!a.length)bad++;acts.push(...a)}catch(e){bad++}}
  const since=addD(C().start,-28),seen=new Set();let dup=0,old=0;
- const l=acts.map(a=>actToItem(a)).filter(x=>{if(x.date>today()||!(x.km>0))return false;if(x.date<since){old++;return false}if(seen.has(x.sid))return false;seen.add(x.sid);
+ const cross=fiCross(acts.filter(a=>a.sport!=='run'),since);
+ const l=acts.filter(a=>a.sport==='run').map(a=>actToItem(a)).filter(x=>{if(x.date>today()||!(x.km>0))return false;if(x.date<since){old++;return false}if(seen.has(x.sid))return false;seen.add(x.sid);
   if(S.runs.some(r=>r.sid===x.sid||(r.date===x.date&&Math.abs((r.min||0)-x.min)<=3&&Math.abs((r.km||0)-x.km)<=.3))){dup++;return false}return true}).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
- const note=[dup?dup+' déjà dans AS Run':'',old?old+' antérieure'+(old>1?'s':'')+' au '+pd(since).toLocaleDateString('fr-FR',{day:'numeric',month:'long'}):'',bad?bad+' fichier'+(bad>1?'s':'')+' sans course à pied':''].filter(Boolean).join(', ');
- if(!l.length){toast('Aucune nouvelle course'+(note?' ('+note+')':''));return}
- importReview(l,{name:'de fichiers',pre:'',skip:()=>{},done:()=>{}});if(note){const s=dlg.querySelector('.sub');if(s)s.textContent+=' Ignorées : '+note+'.'}};
+ const note=[dup?dup+' déjà dans AS Run':'',old?old+' antérieure'+(old>1?'s':'')+' au '+pd(since).toLocaleDateString('fr-FR',{day:'numeric',month:'long'}):'',bad?bad+' fichier'+(bad>1?'s':'')+' sans course, vélo ni natation':'',cross.dup?cross.dup+' sortie'+(cross.dup>1?'s':'')+' vélo ou natation déjà comptée'+(cross.dup>1?'s':''):''].filter(Boolean).join(', ');
+ const runs=()=>{if(!l.length){if(!cross.l.length)toast('Rien de nouveau à importer'+(note?' ('+note+')':''));return}
+  importReview(l,{name:'de fichiers',pre:'',skip:()=>{},done:()=>{}});if(note){const s=dlg.querySelector('.sub');if(s)s.textContent+=' Ignorées : '+note+'.'}};
+ if(cross.l.length)crossReview(cross.l,runs);else runs()};
+/* rides and swims from files: XP for the AS level and the shared boss, outside the running plan (same rates as Strava) */
+const fiCross=(acts,since)=>{const have=new Set([...(S.xev||[]),...EXT].map(e=>e.app+':'+e.id)),seen=new Set();let dup=0;
+ const l=acts.map(a=>{const it=actToItem(a),app=a.sport;if(it.date>today()||it.date<since||it.min<5)return null;const id='file-'+it.date+it.time.replace(':','')+Math.round(a.dist);
+  if(seen.has(app+id))return null;seen.add(app+id);if(have.has(app+':'+id)||(S.xev||[]).some(e=>e.app===app&&e.day===it.date&&Math.abs((e.min||0)-it.min)<=3)){dup++;return null}
+  return{app,id,day:it.date,min:it.min,km:it.km,xp:Math.min(1500,Math.round(it.min*(app==='ride'?2.5:4))),label:(a.name||(app==='ride'?'Sortie vélo':'Natation')).slice(0,60)}}).filter(Boolean).sort((a,b)=>a.day.localeCompare(b.day));
+ return{l,dup}};
+const crossReview=(l,next)=>{
+ modal(`<h3>Vélo et natation</h3><p class="sub">${l.length} sortie${l.length>1?'s':''} hors course à pied. Elles ne comptent pas dans ton plan de course, mais leur XP monte ton niveau AS et frappe le boss de la semaine.</p>
+ <div style="overflow-x:auto"><table class="tbl imp"><thead><tr><th></th><th>Sortie</th><th class="r">Durée</th><th class="r">XP</th></tr></thead><tbody>${l.map((x,i)=>`<tr><td><input type="checkbox" id="xc${i}" checked aria-label="Importer"></td><td><b>${x.app==='ride'?'🚴':'🏊'} ${esc(x.label)}</b><br><span class="sub num" style="font-size:13px">${pd(x.day).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})}${x.km>0?' · '+f1(x.km)+' km':''}</span></td><td class="r num">${x.min} min</td><td class="r num">+${x.xp}</td></tr>`).join('')}</tbody></table></div>
+ <div class="rw"><button class="bg" id="xX">Ignorer</button><button class="b1" id="xOk">Ajouter au niveau AS</button></div>`);dlg.classList.add('wide');
+ $('xX').onclick=()=>{dlg.classList.remove('wide');close();next()};
+ $('xOk').onclick=()=>{const lv0=lvOf(asTot());S.xev=S.xev||[];let xp=0,n=0;l.forEach((x,i)=>{if(!$('xc'+i).checked)return;S.xev.push({app:x.app,id:x.id,day:x.day,xp:x.xp,min:x.min,label:x.label});xp+=x.xp;n++});
+  dlg.classList.remove('wide');close();if(n){save(true);render();const lv1=lvOf(asTot());toast((lv1>lv0?'Niveau AS '+lv1+' ! ':'')+n+' sortie'+(n>1?'s':'')+' vélo ou natation : +'+xp+' XP')}setTimeout(next,n?600:0)}};
 $('wkFit').onclick=()=>weekFit();
 $('fiBtn').onclick=()=>{$('fiIn').value='';$('fiIn').click()};
 $('fiIn').onchange=e=>fiImport(e.target.files);
@@ -1470,7 +1485,7 @@ $('fiHow').onclick=()=>{modal(`<h3>Exporter tes courses</h3>
  <p><b>Depuis ta montre Garmin</b> (le plus simple) : branche-la à ton ordinateur en USB, ouvre le dossier <b>GARMIN › Activity</b> et choisis les fichiers .fit des courses voulues.</p>
  <p><b>Garmin Connect</b> (site connect.garmin.com, pas l’appli mobile) : ouvre une activité, touche l’engrenage ⚙ en haut à droite, puis <b>Exporter l’original</b>. Tu obtiens un .zip : importe-le tel quel.</p>
  <p><b>Strava</b> (site web) : ouvre une activité, menu <b>…</b>, puis <b>Exporter l’original</b> ou <b>Exporter GPX</b>. Pour tout ton historique : Paramètres › Mon compte › <b>Télécharger ou supprimer votre compte</b> › Demander une archive. Tu reçois un .zip par e-mail : importe-le tel quel.</p>
- <p class="sub">Seules les courses à pied sont importées, à partir de 4 semaines avant le début de ton plan. Les courses déjà enregistrées sont reconnues et ignorées. Les fichiers sont lus sur ton appareil : seuls la date, la durée et la distance sont gardées.</p>
+ <p class="sub">Les courses à pied entrent dans ton plan. Le vélo (home trainer compris) et la natation rapportent de l’XP au niveau AS et au boss, sans toucher au plan. Seules les sorties à partir de 4 semaines avant le début de ton plan sont lues. Les courses déjà enregistrées sont reconnues et ignorées. Les fichiers sont lus sur ton appareil : seuls la date, la durée et la distance sont gardées.</p>
  <div class="rw"><button class="b1" id="hX">Compris</button></div>`);$('hX').onclick=close};
 
 const QS=new URLSearchParams(location.search),GA_STATE=(QS.get('state')||'').startsWith('garmin.')?QS.get('state'):null,GA_CODE=GA_STATE?QS.get('code'):null,ST_CODE=QS.get('state')==='strava'?QS.get('code'):null,ST_ERR=QS.get('state')==='strava'&&QS.get('error'),ST_SCOPE=QS.get('scope')||'';

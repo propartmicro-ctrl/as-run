@@ -1813,8 +1813,10 @@ start();
 .asin-steps{margin:8px 0 0;padding-left:20px}.asin-steps li{margin:4px 0}`;
  const icon=(document.querySelector('link[rel="apple-touch-icon"]')||document.querySelector('link[rel="icon"]')||{}).href||'';
  const hide=()=>{if(box){box.remove();box=null}};
- const show=()=>{const st=get();if(standalone()){if(!st.done)put({...st,done:1});return hide()}
-  if(st.done||Date.now()<(st.later||0)||!(evt||IOS))return hide();if(box)return;
+ /* Chrome can tell a browser tab that this very app is installed (manifest related_applications) */
+ let rel=null;const installedHere=async()=>{if(rel!==null)return rel;rel=false;try{if(navigator.getInstalledRelatedApps){const l=await navigator.getInstalledRelatedApps();rel=!!(l&&l.length)}}catch(e){}return rel};
+ const show=async()=>{const st=get();if(standalone()){if(!st.done)put({...st,done:1});return hide()}
+  if(st.done||Date.now()<(st.later||0)||!(evt||IOS))return hide();if(await installedHere()){put({...get(),done:1});return hide()}if(box||get().done)return;
   if(!document.getElementById('asin-css')){const s=document.createElement('style');s.id='asin-css';s.textContent=css;document.head.appendChild(s)}
   box=document.createElement('div');box.className='asin';box.setAttribute('role','region');box.setAttribute('aria-label','Installer '+NAME);
   box.innerHTML=`${icon?`<img src="${icon}" alt="">`:''}<div class="t"><b>Installe ${NAME}</b>Sur ton écran d’accueil, comme une vraie appli.</div><div class="acts"><button class="go" type="button">Installer</button><button class="done" type="button">Déjà installée</button></div><button class="x" type="button" aria-label="Plus tard">✕</button>`;

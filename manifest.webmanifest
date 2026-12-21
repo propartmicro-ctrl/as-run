@@ -34,5 +34,11 @@
   "health",
   "fitness",
   "sports"
+ ],
+ "related_applications": [
+  {
+   "platform": "webapp",
+   "url": "https://propartmicro-ctrl.github.io/as-run/manifest.webmanifest"
+  }
  ]
 }

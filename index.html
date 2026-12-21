@@ -1670,7 +1670,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 let instEvt=null;
 const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const IOS_SAFARI=IOS&&/Safari/.test(navigator.userAgent)&&!/CriOS|FxiOS|EdgiOS|OPiOS/.test(navigator.userAgent);
-const instShow=()=>{const e=$('inst');if(!e)return;let later=0;try{later=+localStorage.getItem('rq_inst_later')||0}catch(x){}
+const instShow=()=>{const e=$('inst');if(!e)return;e.hidden=true;return;/* replaced by the shared AS Coaching install banner */let later=0;try{later=+localStorage.getItem('rq_inst_later')||0}catch(x){}
  e.hidden=isStandalone()||Date.now()<later||!(instEvt||IOS)};
 window.addEventListener('beforeinstallprompt',ev=>{ev.preventDefault();instEvt=ev;instShow()});
 window.addEventListener('appinstalled',()=>{instEvt=null;instShow();toast('AS Run est installée : retrouve-la sur ton écran d’accueil')});
@@ -1789,6 +1789,53 @@ const start=async()=>{S=blank();render();
  const{data}=await sb.auth.getSession();if(data.session)enter(data.session.user);else showAuth()};
 start();
 }
+</script>
+<script>window.AS_INSTALL={name:'AS Run',key:'run',bottom:16};
+/* AS Coaching · install banner shared by every AS app.
+   Shows "Installer" where the browser allows it (Android, Chrome, Edge) and the steps on iPhone/iPad.
+   Hidden for good once the app runs installed, once the browser reports it installed,
+   or when the person taps "Déjà installée". "Plus tard" hides it for 14 days.
+   Usage: set window.AS_INSTALL={name, key, bottom} before this code, inline in the page. */
+(function(){
+ const C=window.AS_INSTALL||{},NAME=C.name||document.title,K='as_inst_'+(C.key||NAME.replace(/\W+/g,'').toLowerCase());
+ const ua=navigator.userAgent,IOS=/iPad|iPhone|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ const IOS_SAFARI=IOS&&/Safari/.test(ua)&&!/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
+ const standalone=()=>!!(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
+ const get=()=>{try{return JSON.parse(localStorage.getItem(K)||'{}')}catch(e){return{}}},put=v=>{try{localStorage.setItem(K,JSON.stringify(v))}catch(e){}};
+ let evt=null,box=null;
+ const css=`.asin{position:fixed;left:12px;right:12px;bottom:calc(${C.bottom||88}px + env(safe-area-inset-bottom));z-index:40;max-width:560px;margin:0 auto;background:#0e0f12;color:#fff;border-radius:18px;padding:12px;display:flex;gap:10px;align-items:center;box-shadow:0 8px 30px #0e0f1240;font:14px/1.35 Inter,system-ui,sans-serif}
+.asin img{width:40px;height:40px;border-radius:11px;flex:none}.asin .t{flex:1;min-width:0}.asin .t b{display:block;font-size:15px}
+.asin .acts{display:flex;flex-direction:column;gap:6px;align-items:stretch}
+.asin button{font:600 14px Inter,system-ui,sans-serif;border-radius:12px;min-height:40px;padding:0 12px;cursor:pointer}
+.asin .go{background:#fff;color:#0e0f12;border:0}.asin .done{background:transparent;color:#c4c8d2;border:1px solid #3d414c}
+.asin .x{position:absolute;top:-8px;right:-6px;width:32px;height:32px;min-height:0;padding:0;border-radius:50%;background:#2a2d36;color:#fff;border:2px solid #0e0f12;display:grid;place-items:center}
+.asin button:focus-visible{outline:3px solid #1ea7ff;outline-offset:2px}
+.asin-steps{margin:8px 0 0;padding-left:20px}.asin-steps li{margin:4px 0}`;
+ const icon=(document.querySelector('link[rel="apple-touch-icon"]')||document.querySelector('link[rel="icon"]')||{}).href||'';
+ const hide=()=>{if(box){box.remove();box=null}};
+ const show=()=>{const st=get();if(standalone()){if(!st.done)put({...st,done:1});return hide()}
+  if(st.done||Date.now()<(st.later||0)||!(evt||IOS))return hide();if(box)return;
+  if(!document.getElementById('asin-css')){const s=document.createElement('style');s.id='asin-css';s.textContent=css;document.head.appendChild(s)}
+  box=document.createElement('div');box.className='asin';box.setAttribute('role','region');box.setAttribute('aria-label','Installer '+NAME);
+  box.innerHTML=`${icon?`<img src="${icon}" alt="">`:''}<div class="t"><b>Installe ${NAME}</b>Sur ton écran d’accueil, comme une vraie appli.</div><div class="acts"><button class="go" type="button">Installer</button><button class="done" type="button">Déjà installée</button></div><button class="x" type="button" aria-label="Plus tard">✕</button>`;
+  document.body.appendChild(box);
+  box.querySelector('.go').onclick=go;
+  box.querySelector('.done').onclick=()=>{put({...get(),done:1});hide()};
+  box.querySelector('.x').onclick=()=>{put({...get(),later:Date.now()+14*864e5});hide()}};
+ const steps=()=>{const d=document.createElement('dialog');d.style.cssText='border:0;border-radius:20px;padding:18px;max-width:420px;width:calc(100% - 24px);font:15px/1.5 Inter,system-ui,sans-serif;color:#0e0f12';
+  d.innerHTML=IOS&&!IOS_SAFARI?`<h3 style="margin:0 0 6px;font-size:19px">Installer ${NAME}</h3><p style="margin:0">Sur iPhone et iPad, l’installation se fait depuis <b>Safari</b> : ouvre cette page dans Safari, puis touche « Installer » à nouveau.</p><p style="word-break:break-all;background:#f1f3f7;border-radius:10px;padding:8px;font-size:14px">${location.href.split('?')[0]}</p>`
+   :`<h3 style="margin:0 0 6px;font-size:19px">Installer ${NAME}</h3><ol class="asin-steps"><li>Touche le bouton <b>Partager</b> (le carré avec une flèche vers le haut).</li><li>Choisis <b>Sur l’écran d’accueil</b>.</li><li>Touche <b>Ajouter</b>.</li></ol><p style="margin:8px 0 0;color:#5b6070;font-size:14px">Ensuite, ouvre ${NAME} depuis son icône : ce bandeau ne s’affichera plus.</p>`;
+  d.innerHTML+=`<form method="dialog" style="margin-top:14px"><button style="width:100%;min-height:46px;border:0;border-radius:12px;background:#0e0f12;color:#fff;font:700 15px Inter,system-ui,sans-serif">Compris</button></form>`;
+  if(!document.getElementById('asin-css')){const s=document.createElement('style');s.id='asin-css';s.textContent=css;document.head.appendChild(s)}
+  document.body.appendChild(d);d.addEventListener('close',()=>d.remove());if(d.showModal)d.showModal();else d.setAttribute('open','')};
+ async function go(){if(evt){const e=evt;evt=null;e.prompt();try{const r=await e.userChoice;if(r.outcome==='accepted'){put({...get(),done:1});hide();return}}catch(x){}show();return}steps()}
+ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();evt=e;show()});
+ window.addEventListener('appinstalled',()=>{evt=null;put({...get(),done:1});hide()});
+ /* also reachable from a settings menu: window.asInstall() */
+ window.asInstall=()=>{if(standalone())return false;go();return true};
+ window.asInstallable=()=>!standalone()&&(!!evt||IOS);
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(show,1500));else setTimeout(show,1500);
+})();
 </script>
 </body>
 </html>

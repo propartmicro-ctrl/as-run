@@ -439,6 +439,7 @@ ol.how{padding-left:20px;margin:8px 0}ol.how li{margin:4px 0}
 </style>
 <section class="band ms" style="padding-top:0">
  <div class="wrap mc" id="hrHome" style="display:block;padding:14px 20px;margin-bottom:12px"></div>
+ <div class="wrap" id="tro" hidden style="padding-left:0;padding-right:0"></div>
  <div class="wrap mc" id="mission"></div>
 </section>
 
@@ -585,17 +586,13 @@ ol.how{padding-left:20px;margin:8px 0}ol.how li{margin:4px 0}
 </section>
 
 <style>
-.ach{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-.ac{background:var(--bg);border-radius:12px;padding:10px 12px;border:2px solid var(--line);display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:center;font-size:13px;line-height:1.25}
-.ac b{font-size:14px;display:block}
-.ac.lk{opacity:.5}
 .md{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font-family:Archivo,"Arial Narrow",sans-serif;font-weight:800}
 </style>
 <section class="band" style="padding-top:0">
  <div class="wrap card">
-  <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><h2>Succès</h2><b class="num" id="achN"></b></div>
+  <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><h2>Badges et reliques</h2></div>
   <p class="sub">Ils récompensent la régularité et la maîtrise, pas les excès.</p>
-  <div class="ach" id="ach"></div>
+  <div id="ach"></div>
  </div>
 </section>
 
@@ -897,6 +894,79 @@ const ASHR=(()=>{
  return api
 })();
 /*END-ASHR*/</script>
+<style>
+/* collection (badges, chests, relics) */
+:root{--t-bg:#fff;--t-soft:#f1f3f7;--t-ink:#0e0f12;--t-mut:#5b6070;--t-off:#dfe2e9;--t-offi:#8d93a2;--t-r0:#5b6070;--t-r1:#2546ff;--t-r2:#6236e0;--t-r3:#8a5a00}
+.t-c{display:flex;align-items:center;gap:12px;background:var(--t-card,var(--t-bg));color:var(--t-ink);border-radius:18px;padding:12px 14px;margin-bottom:10px}
+.t-i{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;flex:none;background:#0e0f12;color:#fff}.t-e{flex:none;display:flex}.t-c svg,#astro svg,.t-g svg{display:block}
+.t-m{flex:1;min-width:0;line-height:1.3}.t-m b{display:block;font-size:15px;font-weight:700}.t-m small{font-size:13px;color:var(--t-mut)}
+.t-b{border:0;border-radius:14px;min-height:44px;padding:0 16px;font:600 15px/1.2 Inter,system-ui,sans-serif;background:var(--t-ink);color:var(--t-bg);cursor:pointer;flex:none}.t-b.g{background:none;box-shadow:inset 0 0 0 1px var(--t-off);color:var(--t-ink)}.t-b.w{width:100%;min-height:48px}
+#astro{border:0;border-radius:22px;padding:18px;max-width:520px;width:calc(100% - 24px);max-height:88vh;overflow:auto;background:var(--t-bg);color:var(--t-ink);font:16px/1.5 Inter,system-ui,sans-serif}#astro::backdrop{background:#0e0f1299}
+#astro h2{font:900 22px/1.15 Archivo,sans-serif;font-stretch:112%;margin:0;letter-spacing:0;color:inherit}.t-h h3{font:800 18px/1.2 Archivo,sans-serif;font-stretch:112%;margin:0;letter-spacing:0;color:inherit}
+.t-x{display:flex;justify-content:space-between;align-items:center;gap:10px}.t-cl{border:0;background:none;width:44px;height:44px;min-height:44px;margin:-6px -8px -6px 0;padding:0;border-radius:12px;display:grid;place-items:center;color:inherit;cursor:pointer;flex:none}
+#astro .t-b:focus-visible,.t-b:focus-visible,.t-cl:focus-visible{outline:3px solid #1ea7ff;outline-offset:2px}
+.t-n{font-size:14px;color:var(--t-mut);margin:6px 0 12px}
+.t-h{display:flex;justify-content:space-between;align-items:baseline;margin:18px 0 8px}.t-h span{font-size:14px;color:var(--t-mut)}
+.t-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.t-t{background:var(--t-soft);border-radius:14px;padding:12px 6px 10px;display:flex;flex-direction:column;align-items:center;text-align:center;overflow-wrap:break-word;min-width:0}.t-t b{font-size:13px;line-height:1.25;margin-top:8px;max-width:100%}.t-t small{font-size:12px;line-height:1.3;color:var(--t-mut);margin-top:2px;max-width:100%}.t-t.off b{color:var(--t-mut);font-weight:600}
+.t-p{width:70%;height:5px;border-radius:9px;background:var(--t-off);margin-top:auto;overflow:hidden}.t-t.off small{margin-bottom:7px}.t-p i{display:block;height:100%;background:var(--t-ink);border-radius:9px}
+.t-r{text-align:center;padding-top:6px}.t-r p{margin:6px 0}.t-pop{display:grid;place-items:center;margin:14px 0 16px;animation:tpop .45s ease-out}.t-f{display:grid;gap:8px;margin-top:16px}
+@keyframes tpop{from{transform:scale(.6);opacity:0}}@media (prefers-reduced-motion:reduce){.t-pop{animation:none}}
+@supports (color:light-dark(#fff,#000)){:root{--t-bg:light-dark(#fff,#17191f);--t-card:light-dark(#eef0f4,#17191f);--t-soft:light-dark(#eef0f4,#22252d);--t-ink:light-dark(#0e0f12,#f3f4f7);--t-mut:light-dark(#5b6070,#9aa0ad);--t-off:light-dark(#dfe2e9,#363a45);--t-offi:light-dark(#8d93a2,#7d8494);--t-r0:light-dark(#5b6070,#b0b6c3);--t-r1:light-dark(#2546ff,#8fa0ff);--t-r2:light-dark(#6236e0,#b39bff);--t-r3:light-dark(#8a5a00,#f0b429)}}
+</style>
+<script>/*ASTRO*/
+const UNI={n:"Les grands messagers",d:"Les objets des coureurs qui portaient les nouvelles à pied, des chasquis incas aux hérauts grecs.",shape:"sceau",g:"wing",ac:"#e11d48",ink:"#fff",
+ relics:[["Sandales de cuir",0,"boot"],["Bâton de relais",0,"staff"],["Gourde du messager",0,"bottle"],["Quipu inca",0,"knot"],["Pavé de la voie Appienne",0,"stone"],["Denier d’argent",0,"coin"],["Carte des relais",0,"map"],["Conque des chasquis",1,"shell"],["Édit royal",1,"scroll"],["Lanterne de nuit",1,"lantern"],["Plume du héraut",1,"feather"],["Sceau du roi",1,"seal"],["Amphore des Jeux",1,"amphora"],["Flambeau des relais",2,"flame"],["Route royale perse",2,"road"],["Couronne de laurier",2,"laurel"],["Sandale ailée d’Hermès",3,"wing"],["Coupe de Marathon",3,"cup"]]};
+/* AS Coaching · collection: badges, chests and relics. Same module in every AS app, one independent
+   collection per app: it only reads what was done in this app, nobody needs the others to complete it.
+   Kept in the app's own data as tro.o = {chest: relic}, where a chest is a day ("2026-12-22") or a badge ("b-id")
+   and a relic is its position in the list below (never reorder that list). */
+const ASTRO=(()=>{
+const RN=['Commune','Rare','Épique','Légendaire'],RC=['#6f788b','#2546ff','#7c4dff','#b87a00'];
+const e=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* line drawings on a 24 px grid */
+const G={wing:'<path d="M3 19C3 9 9 5 21 4c0 4-1 6-4 7 1 2-1 4-4 4 0 3-3 4-6 3zM8 13l6-3"/>',boot:'<path d="M7 3h7v9l6 3a2 2 0 0 1 1 2v3H7zM7 17h14"/>',staff:'<path d="M6 21 18 3M4 18l4 3M16 3l4 3"/>',bottle:'<path d="M10 2h4M10 2v4l-3 4v11h10V10l-3-4V2M7 14h10"/>',knot:'<path d="M3 5h18M7 5v14M12 5v9M17 5v16"/><circle cx="7" cy="11" r="1.6"/><circle cx="12" cy="10" r="1.6"/><circle cx="17" cy="14" r="1.6"/>',stone:'<path d="M5 18 3 12l5-7 8-1 5 7-2 8z"/><path d="M8 5l3 6 10 0M11 11l-2 7"/>',coin:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/>',map:'<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/>',shell:'<path d="M12 20 3 10a9 6.5 0 0 1 18 0zM12 20 8 5M12 20l4-15M12 20V4"/>',scroll:'<path d="M6 4h12v14a2 2 0 0 0 2 2H8a2 2 0 0 1-2-2zM6 4a2 2 0 0 0-2 2v2h2M10 9h5M10 13h5"/>',lantern:'<path d="M9 5a3 3 0 0 1 6 0M7 8h10l1 10H6zM5 21h14M12 11v4"/>',feather:'<path d="M4 20 15 9M20 4c-8 0-13 4-13 13 9 0 13-5 13-13zM11 13h5"/>',seal:'<circle cx="12" cy="9" r="6"/><path d="M8.5 14 7 21l5-3 5 3-1.5-7M12 6.5v5M9.5 9h5"/>',amphora:'<path d="M9 3h6M10 3v4c-4 2-5 4-4 8l4 6h4l4-6c1-4 0-6-4-8V3M7 9C3 8 4 5 10 5M17 9c4-1 3-4-3-4"/>',flame:'<path d="M12 21c-4 0-6.5-2.6-6.5-6 0-4 4-5 4-11 4.5 2 9 6 9 11 0 3.4-2.5 6-6.5 6z"/><path d="M12 21c-2-1-2.5-3 0-6 2.5 3 2 5 0 6z"/>',road:'<path d="M8 3 3 21M16 3l5 18M12 4v3M12 11v3M12 18v3"/>',laurel:'<path d="M9 21C4 18 3 12 5 5M15 21c5-3 6-9 4-16M5 9 8 7M4.5 13.5 8 12M6.5 17.5 9.5 15.5M19 9l-3-2M19.5 13.5 16 12M17.5 17.5l-3-2"/>',cup:'<path d="M7 3h10v6a5 5 0 0 1-10 0zM7 5H3c0 4 2 5 4 5M17 5h4c0 4-2 5-4 5M12 14v4M8 21h8M9 18h6"/>',one:'<path d="M9 7l4-3v16M9 20h8"/>',cal:'<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4M9 15l2 2 4-4"/>',star:'<path d="M12 3l2.8 5.9 6.2.8-4.6 4.3 1.2 6.3L12 17.2 6.4 20.3l1.2-6.3L3 9.7l6.2-.8z"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',hourglass:'<path d="M6 3h12M6 21h12M7 3c0 5 10 13 10 18M17 3c0 5-10 13-10 18"/>',check:'<path d="M4 12.5 10 18 20 6"/>',compass:'<circle cx="12" cy="12" r="9.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',gauge:'<path d="M4 18a9.5 9.5 0 1 1 16 0zM12 14l4-5M7 13h.01M12 8h.01"/>',leaf:'<path d="M5 19C3 9 10 4 20 4c0 11-5 17-15 15zM5 19l9-9"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',wrench:'<path d="M20 6.5a5 5 0 0 1-7 5.5l-7.5 8-2.5-2.5L11 10a5 5 0 0 1 5.5-7L14 6l1 3 3 1z"/>',gem:'<path d="M7 4h10l4 5-9 12L3 9zM3 9h18"/>'};
+const ring=(n,a,b)=>{let d='';for(let i=0;i<2*n;i++){const t=Math.PI*i/n-Math.PI/2,r=i%2?b:a;d+=(i?'L':'M')+(24+r*Math.cos(t)).toFixed(1)+' '+(24+r*Math.sin(t)).toFixed(1)}return d+'z'};
+const SHAPE={sceau:ring(14,22.5,20),borne:'M7 44V20a17 17 0 0 1 34 0v24z',goutte:'M24 2c8 9 16 17 16 27a16 16 0 0 1-32 0C8 19 16 11 24 2z',rose:ring(8,23,18.5),rouage:ring(10,23,18.5),hexa:'M24 2l19 11v22L24 46 5 35V13z',petale:'M24 3a11 11 0 0 1 10.5 11A11 11 0 0 1 45 24a11 11 0 0 1-10.5 10A11 11 0 0 1 24 45a11 11 0 0 1-10.5-11A11 11 0 0 1 3 24a11 11 0 0 1 10.5-10A11 11 0 0 1 24 3z',graine:'M24 2c13 7 19 14 19 23 0 12-8 21-19 21S5 37 5 25C5 16 11 9 24 2z',etoile:ring(12,23,17.5),losange:'M24 2l22 22-22 22L2 24z',ecu:'M24 3l17 6v13c0 11-7.5 19-17 23C14.5 41 7 33 7 22V9z'};
+const svg=(shape,fill,g,ink,z)=>`<svg width="${z}" height="${z}" viewBox="0 0 48 48" aria-hidden="true"><path d="${SHAPE[shape]}" fill="${fill}" stroke="${fill}" stroke-width="2" stroke-linejoin="round"/><g transform="translate(13 ${shape==='goutte'?17:shape==='graine'?15:shape==='borne'?14:shape==='ecu'?11.5:13}) scale(.917)" fill="none" stroke="${ink}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${G[g]||''}</g></svg>`;
+const OFF='var(--t-off)',CH='<path d="M3 11V8a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v3M3 11h18v9H3zM10 11v3h4v-3"/>';
+let A=null,U=null;
+const st=()=>{const t=A.S().tro;return t&&t.o||{}};
+const good=i=>Number.isInteger(i)&&i>=0&&i<U.relics.length;
+const own=()=>{const n={};Object.values(st()).forEach(i=>{if(good(i))n[i]=(n[i]||0)+1});return n};
+/* badge: [id, name, how, value, target, drawing] */
+const bad=()=>{const x=A.x();x.rel=Object.keys(own()).length;return A.badges.map(([id,n,d,k,t,g])=>({id,n,d,v:Math.max(0,+x[k]||0),t,g,on:(+x[k]||0)>=t}))};
+const wait=B=>{const o=st();return[...B.filter(b=>b.on).map(b=>'b-'+b.id),...[...new Set(A.days())].sort()].filter(k=>!(k in o))};
+const off=()=>!A||!!(A.off&&A.off());
+const pick=()=>{const x=Math.random(),r=x<.03?3:x<.13?2:x<.45?1:0,p=U.relics.map((t,i)=>[t[1],i]).filter(t=>t[0]===r);return p[Math.floor(Math.random()*p.length)][1]};
+const take=ks=>{const o={...st()},had=new Set(Object.values(o)),out=ks.map(k=>{const i=pick(),nw=!had.has(i);had.add(i);o[k]=i;return{i,nw,k}});A.S().tro={o};A.save();return out};
+const pl=(n,a,b)=>n+'\u00a0'+(n>1?b:a);
+const rel=(i,z,on=true)=>svg(U.shape,on?RC[U.relics[i][1]]:OFF,U.relics[i][2],on?'#fff':'var(--t-offi)',z);
+const grids=(B=bad())=>{const o=own(),n=Object.keys(o).length;return `<div class="t-h"><h3>Badges</h3><span>${B.filter(b=>b.on).length} / ${B.length}</span></div><div class="t-g">${B.map(b=>`<div class="t-t${b.on?'':' off'}">${svg('ecu',b.on?U.ac:OFF,b.g,b.on?U.ink:'var(--t-offi)',44)}<b>${e(b.n)}</b><small>${e(b.d)}</small>${!b.on&&b.t>1?`<span class="t-p" role="img" aria-label="${Math.floor(b.v)} sur ${b.t}"><i style="width:${Math.min(100,100*b.v/b.t).toFixed(0)}%"></i></span>`:''}</div>`).join('')}</div>
+ <div class="t-h"><h3>Reliques</h3><span>${n} / ${U.relics.length}</span></div><p class="t-n">${e(A.rule)} Chaque badge en offre un de plus. Une relique par coffre.</p><div class="t-g">${U.relics.map((t,i)=>o[i]?`<div class="t-t">${rel(i,44)}<b>${e(t[0])}</b><small>${RN[t[1]]}${o[i]>1?' · ×\u00a0'+o[i]:''}</small></div>`:`<div class="t-t off">${rel(i,44,false)}<b>À découvrir</b><small>${RN[t[1]]}</small></div>`).join('')}</div>`};
+/* chests waiting: nothing is shown when there is none */
+const top=()=>{if(off())return'';const B=bad(),w=wait(B),nb=w.filter(k=>k.startsWith('b-')).map(k=>B.find(b=>'b-'+b.id===k).n);if(!w.length)return'';
+ return `<div class="t-c"><span class="t-i">${`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CH}</svg>`}</span><span class="t-m"><b>${pl(w.length,'coffre à ouvrir','coffres à ouvrir')}</b><small>${nb.length===1?'Nouveau badge\u00a0: '+e(nb[0]):nb.length?nb.length+' nouveaux badges':w.length>1?'Une relique dans chacun':'Une relique t’attend'}</small></span><button type="button" class="t-b" data-tro="open">Ouvrir</button></div>`};
+const line=()=>{if(off())return'';const B=bad();return `<div class="t-c"><span class="t-e">${svg(U.shape,U.ac,U.g,U.ink,42)}</span><span class="t-m"><b>${e(U.n)}</b><small>${B.filter(b=>b.on).length} / ${B.length} badges · ${Object.keys(own()).length} / ${U.relics.length} reliques</small></span><button type="button" class="t-b g" data-tro="all">Voir</button></div>`};
+let D=null;
+const show=h=>{if(!D){D=document.createElement('dialog');D.id='astro';D.setAttribute('aria-label','Ta collection');document.body.appendChild(D);D.addEventListener('close',()=>A.after())}D.innerHTML=h;if(!D.open)D.showModal();D.scrollTop=0;const f=D.querySelector('[data-first]');if(f)f.focus({preventScroll:true})};
+const all=()=>{const n=wait(bad()).length;show(`<div class="t-x"><h2>${e(U.n)}</h2><button type="button" class="t-cl" data-tro="close" data-first aria-label="Fermer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><p class="t-n">${e(U.d)}</p>${n?`<button type="button" class="t-b w" data-tro="open">Ouvrir ${n>1?'mes '+n+' coffres':'mon coffre'}</button>`:''}${grids()}`)};
+const foot=(n,x)=>`<div class="t-f">${n?`<button type="button" class="t-b w" data-tro="open" data-first>Ouvrir le suivant (${n})</button>${n>2?`<button type="button" class="t-b g w" data-tro="every">Tout ouvrir</button>`:''}`:''}<button type="button" class="t-b g w" data-tro="all">Voir la collection</button><button type="button" class="t-b g w" data-tro="close" ${n?'':'data-first'}>Fermer</button></div>`;
+const open=()=>{const w=wait(bad());if(!w.length)return all();const r=take([w[0]])[0],B=bad(),b=r.k.startsWith('b-')&&B.find(x=>'b-'+x.id===r.k),t=U.relics[r.i],o=own();
+ show(`<div class="t-r"><p class="t-n">${b?'Badge « '+e(b.n)+' »':'Coffre du '+new Date(r.k+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long'})}</p><div class="t-pop">${rel(r.i,132)}</div><h2>${e(t[0])}</h2><p><b style="color:${'var(--t-r'+t[1]+')'}">Relique ${RN[t[1]].toLowerCase()}</b></p><p class="t-n">${r.nw?'Nouvelle pièce pour ta collection.':'Tu l’as maintenant en '+o[r.i]+' exemplaires.'} ${Object.keys(o).length} / ${U.relics.length} trouvées.</p></div>${foot(wait(B).length)}`)};
+const every=()=>{const got=[];for(let k=0;k<5;k++){const w=wait(bad());if(!w.length)break;got.push(...take(w))}const c={};got.forEach(g=>{const x=c[g.i]=c[g.i]||{n:0};x.n++;if(g.nw)x.nw=1});
+ show(`<div class="t-x"><h2>${pl(got.length,'coffre ouvert','coffres ouverts')}</h2></div><p class="t-n">${pl(Object.values(c).filter(x=>x.nw).length,'nouvelle relique','nouvelles reliques')}.</p><div class="t-g">${Object.keys(c).map(Number).sort((a,b)=>U.relics[b][1]-U.relics[a][1]||a-b).map(i=>`<div class="t-t">${rel(i,44)}<b>${e(U.relics[i][0])}</b><small>${c[i].nw?'Nouvelle':'Déjà trouvée'}${c[i].n>1?' · ×\u00a0'+c[i].n:''}</small></div>`).join('')}</div>${foot(0)}`)};
+document.addEventListener('click',ev=>{const t=ev.target.closest&&ev.target.closest('[data-tro]');if(!t||off())return;({open,every,all,close:()=>D&&D.close()})[t.dataset.tro]()});
+const ds=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+return{init:o=>{A=o;U=UNI},top,line,grids,
+ /* two devices: opened chests are united */
+ merge:(a,b)=>{const o={};[a,b].forEach(t=>{if(t&&t.o&&typeof t.o==='object')Object.entries(t.o).forEach(([k,i])=>{if(/^(\d{4}-\d\d-\d\d|b-[\w-]{1,30})$/.test(k)&&Number.isInteger(i)&&i>=0&&i<99)o[k]=i})});return{o}},
+ day:t=>ds(new Date(t)),sum:(l,f)=>l.reduce((a,r)=>a+(+f(r)||0),0),max:(l,f)=>l.reduce((a,r)=>Math.max(a,+f(r)||0),0),
+ /* longest run of weeks with at least n different days */
+ weeks:(days,n)=>{const by={};new Set(days).forEach(d=>{const x=new Date(d+'T12:00');x.setDate(x.getDate()-(x.getDay()+6)%7);const k=ds(x);by[k]=(by[k]||0)+1});let best=0,cur=0,prev=0;
+  Object.keys(by).filter(k=>by[k]>=n).sort().forEach(k=>{const t=new Date(k+'T12:00').getTime();cur=prev&&Math.round((t-prev)/864e5)===7?cur+1:1;prev=t;best=Math.max(best,cur)});return best},
+ _:{G,wait:()=>wait(bad()),bad}}})();
+/*END-ASTRO*/</script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -956,7 +1026,7 @@ const CFG=window.RQ_CONFIG||{};
 const sb=CFG.SUPABASE_URL&&!/VOTRE|YOUR/.test(CFG.SUPABASE_URL)&&window.supabase?window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'qdf-auth'}}):null;
 const APP_URL=location.origin+location.pathname;
 let synced=new Map(),lastStats='',lastProf='',syT=0,syBusy=false,syAgain=false;
-const profJson=()=>JSON.stringify({name:(S.me&&S.me.name)||'',cfg:S.cfg||null,prefs:{voice:S.voice!==false,ign:(S.strava&&S.strava.ign)||[],wk:S.wk||{},vmaAsk:S.vmaAsk||'',notif:S.notif||null,social:S.social||null,push:S.notif&&S.notif.on?pushSched():null}});
+const profJson=()=>JSON.stringify({name:(S.me&&S.me.name)||'',cfg:S.cfg||null,prefs:{voice:S.voice!==false,ign:(S.strava&&S.strava.ign)||[],wk:S.wk||{},vmaAsk:S.vmaAsk||'',notif:S.notif||null,social:S.social||null,tro:S.tro||null,push:S.notif&&S.notif.on?pushSched():null}});
 const setSync=t=>{const e=document.getElementById('sync');if(e)e.textContent=t};
 const sync=async()=>{if(!sb||!S.uid||S.demo)return;if(syBusy){syAgain=true;return}syBusy=true;
  try{const pj=profJson();if(pj!==lastProf){const{error}=await sb.from('profiles').upsert({id:S.uid,...JSON.parse(pj),updated_at:new Date().toISOString()});if(error)throw error;lastProf=pj}
@@ -1196,8 +1266,7 @@ const render=()=>{if(adaptWeek())save(true);if(!$('hrHome').firstChild)$('hrHome
  // attributs
  const ap=attrs();$('attrs').innerHTML=[['end','Endurance'],['seu','Seuil'],['vit','Vitesse']].map(([k,l])=>{const p=ap[k],lv=Math.floor(Math.sqrt(p/30))+1,a=30*(lv-1)**2,b=30*lv**2;return `<div class="at"><span>${l}</span><div class="lb"><i style="width:${(p-a)/(b-a)*100}%"></i></div><span class="num c" style="font-size:22px">Niv. ${lv}</span></div>`}).join('')+`<div class="at"><span>Régularité</span><div class="lb"><i style="width:${Math.min(100,streak()/12*100)}%"></i></div><span class="num c" style="font-size:22px">${streak()} sem.</span></div>`;
  // succès
- const un=unlocked();$('achN').textContent=`${un.length} / ${ACH.length}`;
- $('ach').innerHTML=ACH.map(a=>{const on=un.includes(a[0]);return `<div class="ac${on?'':' lk'}"><span class="md" style="background:${on?TC[a[2]]:'var(--line)'}">${on?'★':'?'}</span><span><b>${a[0]}</b>${a[1]}</span></div>`}).join('');
+ $('ach').innerHTML=S.demo?'<p class="sub">Ta collection commence avec ton compte.</p>':ASTRO.grids();const tc=ASTRO.top();$('tro').hidden=!tc;$('tro').innerHTML=tc;
  // journal
  const rs=[...S.runs].sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
  $('tot').textContent=`${S.runs.length} séances · ${f1(S.runs.reduce((a,r)=>a+r.km,0))} km`;
@@ -1889,12 +1958,16 @@ $('fiHow').onclick=()=>{modal(`<h3>Exporter tes courses</h3>
  <div class="rw"><button class="b1" id="hX">Compris</button></div>`);$('hX').onclick=close};
 
 const QS=new URLSearchParams(location.search),GA_STATE=(QS.get('state')||'').startsWith('garmin.')?QS.get('state'):null,GA_CODE=GA_STATE?QS.get('code'):null,ST_CODE=QS.get('state')==='strava'?QS.get('code'):null,ST_ERR=QS.get('state')==='strava'&&QS.get('error'),ST_SCOPE=QS.get('scope')||'';
+ASTRO.init({S:()=>S,save:()=>{save(true)},after:()=>{if(S&&S.uid)render()},off:()=>!S||!S.uid||S.demo,rule:"Un coffre par jour couru.",
+ days:()=>S.runs.map(r=>r.date),
+ x:()=>stats(),
+ badges:[["premier","Premier pas","1 séance enregistrée","n",1,"one"],["habitue","Habitué","10 séances","n",10,"cal"],["machine","Machine","50 séances","n",50,"star"],["km100","Centurion","100 km cumulés","km",100,"road"],["km500","Cinq cents","500 km cumulés","km",500,"map"],["m90","Grand fond","Une sortie de 90 min","mx",90,"clock"],["m120","Deux heures","Une sortie de 2 h","mx",120,"hourglass"],["sem","Semaine parfaite","Toutes les séances du plan","pf",1,"check"],["bloc","Bloc parfait","4 semaines parfaites d’affilée","pfc",4,"cup"],["guide","Guidé","1 séance guidée complète","g",1,"compass"],["metro","Métronome","10 séances guidées","g",10,"gauge"],["pat","Patience","10 sorties faciles à RPE 4 ou moins","ez",10,"leaf"],["tot","Lève-tôt","5 sorties avant 8 h","er",5,"sun"],["types","Couteau suisse","6 types de séances","ty",6,"wrench"],["seuil","Seuil maîtrisé","5 séances de seuil","se",5,"flame"],["elite","Élite","Atteindre le niveau 21","lv",21,"gem"]]});
 let entered=null;
 const enter=async user=>{if(entered===user.id)return;entered=user.id;$('auth').hidden=true;$('splash').hidden=false;
  let cache=null;try{cache=JSON.parse(localStorage.getItem('rq_'+user.id))}catch(e){}
  try{const[p,r]=await Promise.all([sb.from('profiles').select('*').eq('id',user.id).maybeSingle(),sb.from('runs').select('id,data').eq('user_id',user.id).order('date')]);if(p.error)throw p.error;if(r.error)throw r.error;
   S=blank();S.uid=user.id;S.email=user.email||'';const pr=p.data;if(pr){S.me={name:pr.name||''};S.cfg=pr.cfg||null;const pf=pr.prefs||{};S.voice=pf.voice!==false;S.strava={on:false,ign:pf.ign||[]};S.wk=pf.wk||{};S.vmaAsk=pf.vmaAsk||'';S.notif=pf.notif||null;S.social=pf.social||null}
-  S.runs=(r.data||[]).map(x=>x.data);synced=new Map((r.data||[]).map(x=>[x.id,JSON.stringify(x.data)]));lastProf=pr?profJson():'';if(cache&&cache.live)S.live=cache.live}
+  S.runs=(r.data||[]).map(x=>x.data);synced=new Map((r.data||[]).map(x=>[x.id,JSON.stringify(x.data)]));S.tro=pr&&pr.prefs&&pr.prefs.tro||null;lastProf=pr?profJson():'';S.tro=ASTRO.merge(cache&&cache.uid===user.id?cache.tro:null,S.tro);if(lastProf&&profJson()!==lastProf)setTimeout(()=>save(true));if(cache&&cache.live)S.live=cache.live}
  catch(e){if(cache&&cache.uid===user.id){S=Object.assign(blank(),cache);setSync('· hors ligne')}else{S=blank();S.uid=user.id;S.email=user.email||''}}
  $('splash').hidden=true;render();if(S.live)openPlay();if(!S.cfg)obOpen(false);loadMulti().then(()=>{render();linkMulti()});
  if(ST_CODE||ST_ERR||GA_STATE)history.replaceState(null,'',APP_URL);

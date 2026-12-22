@@ -319,9 +319,6 @@ h1,h2,h3,.c,.lvn,.chip b{font-stretch:112%}
 .demo{position:relative;margin-top:14px;background:#00000026;border-radius:12px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;font-weight:600;font-size:15px}
 .demo button{background:#fff;color:var(--tt2);min-height:38px;padding:6px 14px}
 .hd{padding-top:calc(clamp(20px,3vw,36px) + env(safe-area-inset-top))}
-.inst{margin-top:14px;background:#00000026;border-radius:12px;padding:10px 10px 10px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;font-weight:600;font-size:15px}
-.inst button{min-height:38px;padding:6px 14px}.inst #instGo{background:#fff;color:var(--tt2)}
-.inst #instX{background:transparent;color:#fff;border:0;padding:6px 8px;font-size:18px}
 .ios2{padding-left:20px;line-height:1.5}.ios2 li{margin:8px 0}
 @media(max-width:520px){.ath{grid-template-columns:auto minmax(0,1fr)}.ath .chip{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;text-align:left}.ath .chip b{display:inline;font-size:24px;margin-right:8px}}
 </style>
@@ -334,7 +331,6 @@ h1,h2,h3,.c,.lvn,.chip b{font-stretch:112%}
    <div><div class="rk" id="rk">Bronze I</div><div class="xb"><i id="xb" style="width:0"></i></div><div class="hs num" id="xs"></div><div class="hs" id="asL" style="margin-top:4px;color:#c4c8d2"></div></div>
    <div class="chip" id="formChip"><b id="fv">—</b><span id="fl">Forme</span></div>
   </div>
-  <div class="inst" id="inst" hidden><span>Installe AS Run sur ton écran d’accueil, comme une vraie appli.</span><button id="instGo">Installer</button><button id="instX" aria-label="Plus tard">✕</button></div>
   <div class="demo" id="demo" hidden><span>Tu explores une démo : 6 semaines d’entraînement simulées.</span><button id="realStart">Créer mon espace</button></div>
  </div>
 </header>
@@ -1728,19 +1724,9 @@ const lgJoin=async code=>{const ask=c=>{modal(`<h3>Rejoindre une ligue</h3><form
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S&&S.uid&&LG.cur)lgLoadCur().catch(()=>{})});
 
 /* ---------- installation sur le téléphone ---------- */
-let instEvt=null;
 const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const IOS_SAFARI=IOS&&/Safari/.test(navigator.userAgent)&&!/CriOS|FxiOS|EdgiOS|OPiOS/.test(navigator.userAgent);
-const instShow=()=>{const e=$('inst');if(!e)return;e.hidden=true;return;/* replaced by the shared AS Coaching install banner */let later=0;try{later=+localStorage.getItem('rq_inst_later')||0}catch(x){}
- e.hidden=isStandalone()||Date.now()<later||!(instEvt||IOS)};
-window.addEventListener('beforeinstallprompt',ev=>{ev.preventDefault();instEvt=ev;instShow()});
-window.addEventListener('appinstalled',()=>{instEvt=null;instShow();toast('AS Run est installée : retrouve-la sur ton écran d’accueil')});
-const instGo=async()=>{if(instEvt){const ev=instEvt;instEvt=null;ev.prompt();try{const r=await ev.userChoice;if(r.outcome!=='accepted')instEvt=null}catch(x){}instShow();return}
- if(IOS&&!IOS_SAFARI){modal(`<h3>Installer AS Run</h3><p>Sur iPhone, l’installation se fait depuis <b>Safari</b>. Ouvre cette adresse dans Safari, puis touche « Installer » à nouveau :</p><div class="code" style="font-size:16px;letter-spacing:0;word-break:break-all">${esc(location.origin+location.pathname)}</div><div class="rw"><button class="b1" id="iX">Compris</button></div>`);$('iX').onclick=close;return}
- modal(`<h3>Installer sur ton iPhone</h3><ol class="ios2"><li>Touche le bouton <b>Partager</b> de Safari : le carré avec une flèche vers le haut, en bas de l’écran (ou en haut sur iPad).</li><li>Fais défiler et choisis <b>Sur l’écran d’accueil</b>.</li><li>Touche <b>Ajouter</b> en haut à droite.</li><li>Ouvre AS Run depuis sa nouvelle icône : elle s’affiche en plein écran et peut recevoir les rappels.</li></ol><div class="rw"><button class="b1" id="iX">Compris</button></div>`);$('iX').onclick=close};
-$('instGo').onclick=instGo;
-$('instX').onclick=()=>{try{localStorage.setItem('rq_inst_later',Date.now()+7*864e5)}catch(x){}instShow()};
-instShow();
+window.addEventListener('appinstalled',()=>toast('AS Run est installée : retrouve-la sur ton écran d’accueil'));
 
 /* ---------- import de fichiers (.fit, .gpx, .tcx, .zip, .gz) : tout se lit dans le navigateur ---------- */
 const FIT_EPOCH=631065600;

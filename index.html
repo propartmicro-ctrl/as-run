@@ -1096,7 +1096,7 @@ const missionItem=()=>{const t=today(),w=weekState(monday(t));const td=w.items.f
  const nw=weekState(addD(monday(t),7)),n2=nw.items[0];return n2?{it:n2,w:nw,lab:'Semaine prochaine · '+DAYL[n2.d]}:null};
 /* ---------- AS Coaching : niveau commun avec AS Lift ---------- */
 const AS_BOSSES=['Le Golem du Canapé','La Liche de la Flemme','Le Troll des Excuses','Le Dragon du Grignotage','Le Spectre du Réveil',"L'Hydre du Scroll"];
-const AS_APP={lift:'muscu',run:'course',ride:'vélo',swim:'natation',multi:'multi',hybrid:'hybrid',mobility:'mobilité',cross:'cross',fuel:'nutrition',other:'autre'};
+const AS_APP={lift:'muscu',run:'course',ride:'vélo',swim:'natation',multi:'multi',hybrid:'hybrid',mobility:'mobilité',cross:'cross',fuel:'nutrition',mind:'mental',other:'autre'};
 let EXT=[],asLast='',asBusy=false;try{EXT=JSON.parse(localStorage.getItem('as_ext')||'[]')}catch(e){}
 /* this app's own XP events: one per run, one per perfect week, plus rides and swims imported from Strava */
 const asOwn=()=>{if(!S||S.demo)return[];const out=S.runs.map(r=>({app:'run',id:String(r.id),day:r.date,xp:Math.max(0,Math.round(r.xp||0)),label:((T[r.t]&&T[r.t].n)||'Course').slice(0,60)}));

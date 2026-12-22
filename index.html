@@ -1172,7 +1172,9 @@ const weekState=m=>{const p=plan(m),rs=S.runs.filter(r=>monday(r.date)===m);
 
 /* ---------- jeu ---------- */
 const loadOf=r=>r.min*r.rpe;
-const acwr=(d,excl)=>{let a=0,c=0;S.runs.forEach(r=>{if(r.id===excl)return;const g=dDiff(r.date,d);if(g>=0&&g<7)a+=loadOf(r);if(g>=0&&g<28)c+=loadOf(r)});return c?{v:a/(c/4),a,c:c/4}:null};
+/* the ratio compares the last 7 days with the usual week: it needs 3 weeks of history, and the average only counts the weeks covered */
+const FORMD=21;
+const acwr=(d,excl)=>{let a=0,c=0,h=0;S.runs.forEach(r=>{if(r.id===excl)return;const g=dDiff(r.date,d);if(g>h)h=g;if(g>=0&&g<7)a+=loadOf(r);if(g>=0&&g<28)c+=loadOf(r)});if(h<FORMD||!c)return null;const w=Math.min(28,h+1)/7;return{v:a/(c/w),a,c:c/w}};
 const xpBreak=(r,matched,ac)=>{const base=Math.round(loadOf(r)/2),L=[['Charge de la séance ('+r.min+' min × RPE '+r.rpe+')',base]];
  if(matched)L.push(['Séance du plan respectée',Math.round(base*.2)]);
  if(['ef','long','recup'].includes(r.t)&&r.rpe<=4)L.push(['Allure maîtrisée (facile = facile)',Math.round(base*.15)]);
@@ -1326,7 +1328,7 @@ const render=()=>{if(adaptWeek())save(true);if(!$('hrHome').firstChild)$('hrHome
  // forme
  $('acwr').textContent=ac?f2(ac.v):'—';$('acwrL').textContent=ac?$('fl').textContent.replace('Forme : ',''):'pas assez de données';
  $('acwrI').style.left=ac?Math.max(0,Math.min(100,(ac.v-.5)/1.5*100))+'%':'0';
- $('acwrW').textContent=!ac?'Enregistre quelques séances pour calculer ta forme.':ac.v<.8?'Tu t’entraînes moins que d’habitude : idéal pour récupérer, mais ne laisse pas filer la forme.':ac.v<=1.3?`Charge des 7 derniers jours ${Math.round(ac.a)} pour une moyenne de ${Math.round(ac.c)} : progression maîtrisée, bonus XP actif.`:ac.v<=1.5?'Charge en hausse rapide. Garde les prochaines sorties vraiment faciles.':'Pic de charge : risque de blessure accru. Repos ou footing très facile, le jeu ne donne plus de bonus ici.';
+ $('acwrW').textContent=!ac?'Ta forme s’affiche après 3 semaines de sorties : il faut ce recul pour comparer ta charge à ton habitude.':ac.v<.8?'Tu t’entraînes moins que d’habitude : idéal pour récupérer, mais ne laisse pas filer la forme.':ac.v<=1.3?`Charge des 7 derniers jours ${Math.round(ac.a)} pour une moyenne de ${Math.round(ac.c)} : progression maîtrisée, bonus XP actif.`:ac.v<=1.5?'Charge en hausse rapide. Garde les prochaines sorties vraiment faciles.':'Pic de charge : risque de blessure accru. Repos ou footing très facile, le jeu ne donne plus de bonus ici.';
  const vs=vmaSug();$('vsug').hidden=!vs;if(vs){$('vsug').innerHTML=`<b>Ton coach propose ${vs.up?'d’augmenter':'de baisser'} ta VMA : ${f1(C().vma)} → ${f1(vs.nv)} km/h</b><p>Parce que ${esc(vs.why)}. Tes allures cibles seront recalculées.</p><div class="rw" style="justify-content:flex-start"><button class="b1" id="vsOk">Appliquer</button><button class="bg" id="vsNo">Garder ${f1(C().vma)}</button></div>`;
   $('vsOk').onclick=()=>{S.cfg={...S.cfg,vma:vs.nv};S.vmaAsk=today();save();toast('VMA mise à jour : allures recalculées')};$('vsNo').onclick=()=>{S.vmaAsk=today();save()}}
  // attributs

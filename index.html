@@ -380,6 +380,7 @@ ol.how{padding-left:20px;margin:8px 0}ol.how li{margin:4px 0}
 .vsug p{margin:6px 0 10px;font-size:15px;color:var(--mute)}
 </style>
 <section class="band ms" style="padding-top:0">
+ <div class="wrap mc" id="hrHome" style="display:block;padding:14px 20px;margin-bottom:12px"></div>
  <div class="wrap mc" id="mission"></div>
 </section>
 
@@ -713,7 +714,7 @@ ol.how{padding-left:20px;margin:8px 0}ol.how li{margin:4px 0}
   <label>Zone cible<select id="k_fz"><option value="">Aucune</option><option value="z1">Récupération</option><option value="z2" selected>Endurance</option><option value="z3">Allure spécifique</option><option value="z4">Seuil</option></select></label></div>
   
  </div>
- <div class="card" id="k_hrBox"><div id="k_hrRow"></div><label id="k_fcW" style="margin-top:10px" hidden>FC max (facultatif, pour les zones cardio)<input id="k_fc" type="number" min="140" max="225" inputmode="numeric" placeholder="185"></label></div>
+ <div class="card" id="k_hrBox"><div id="k_hrRow"></div></div>
  <div class="card" style="display:grid;gap:10px">
   <div class="sw"><span>Alarmes de sortie de zone</span><input type="checkbox" id="k_alOn" checked></div>
   <div class="row"><label>Tolérance<select id="k_tol"><option value="3">± 3 s/km</option><option value="5" selected>± 5 s/km</option><option value="10">± 10 s/km</option></select></label>
@@ -732,6 +733,7 @@ ol.how{padding-left:20px;margin:8px 0}ol.how li{margin:4px 0}
  <div class="tl" id="k_tl"></div>
  <div class="seg" id="k_seg"><div class="sl" id="k_sl"></div><div class="cd num" id="k_cd"></div><div class="tg num" id="k_tg"></div></div>
  <div class="pace" id="k_pb"><div class="lbl">Allure actuelle /km</div><div class="v num" id="k_pv">–:––</div><div class="st" id="k_ps">En attente du GPS</div></div>
+ <button class="kb" type="button" data-hroff data-hrc data-hrl="♥ Connecter ma ceinture cardio" hidden></button>
  <div class="hrl" id="k_hr" data-hron hidden><span>♥ <b class="num" data-hrv>–</b></span><span id="k_hz"></span></div>
  <div class="met"><div><span class="lbl">Distance</span><b class="num" id="k_md">0,00</b></div><div><span class="lbl">Moyenne</span><b class="num" id="k_ma">–:––</b></div><div><span class="lbl">Bloc</span><b class="num" id="k_mb">–:––</b></div></div>
  <div class="lbl" id="k_nx" style="text-align:center"></div>
@@ -792,40 +794,49 @@ ol.how{padding-left:20px;margin:8px 0}ol.how li{margin:4px 0}
 </div>
 
 <script>/*ASHR*/
-/* AS Coaching · Bluetooth heart rate strap, shared by AS Run and AS Lift (AS Bike has its own in trainer.js).
+/* AS Coaching · Bluetooth heart rate strap, shared by every AS app (one tap to connect per app: the browser forgets the device on each page).
    Standard Heart Rate service 0x180D: Garmin HRM-Pro Plus, HRM-Dual, Polar H9/H10, Wahoo TICKR…
-   Markup: ASHR.row(buttonClass) · [data-hron] shown while a strap is in use · [data-hrv] live value.
+   Markup: ASHR.row(buttonClass,hint) · [data-hron] shown while a strap is in use, [data-hroff] while none is · [data-hrv] live value
+   · [data-hrc] connect button, its label when off in data-hrl. ASHR.ref(): threshold / max HR, replaced by apps that know better.
+   ASHR.since(): average and max since the strap was connected.
    ASHR.rec(active) starts averaging, ASHR.stop() returns {hr,hrm} (nothing under 1 minute). */
 const ASHR=(()=>{
  const OK=!!(navigator.bluetooth&&navigator.bluetooth.requestDevice),IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
- let dev=null,st='off',err='',val=null,at=0,run=0,last=[],R=null,tm=null;
+ let dev=null,st='off',err='',val=null,at=0,run=0,last=[],R=null,A=null,tm=null;
+ const ref=()=>{try{const r=JSON.parse(localStorage.getItem('as_hr_ref')||'null');if(r&&(r.lthr>0||r.fcmax>0))return r;const v=+localStorage.getItem('as_fcmax');return v>0?{lthr:0,fcmax:v}:null}catch(e){return null}};
+ const add=(o,v,t)=>{const w=Math.min(5,Math.max(0,(t-(o.t||t-1000))/1000));o.s+=v*w;o.w+=w;o.m=Math.max(o.m,v)};
  /* flags bit 2 = the strap can tell skin contact, bit 1 = contact is on */
  const parse=d=>{const f=d.getUint8(0),v=f&1?d.getUint16(1,true):d.getUint8(1);return(f&6)===4||v<25||v>245?null:v};
  const now=()=>st==='on'&&val!=null&&Date.now()-at<8000?val:null;
- const paint=()=>{const b=now();document.querySelectorAll('[data-hrv]').forEach(e=>{const t=b==null?'–':String(b);if(e.textContent!==t)e.textContent=t});
-  document.querySelectorAll('[data-hron]').forEach(e=>{e.hidden=st!=='on'&&st!=='lost'});
-  document.querySelectorAll('[data-hrt]').forEach(e=>{const t=err||(st==='on'?dev.name+(b==null?' · en attente du signal':' · '+b+' bpm'):st==='busy'?'Connexion…':st==='lost'?'Signal perdu, reconnexion…':'Facultative. Porte-la, puis connecte-la.');if(e.textContent!==t)e.textContent=t});
-  document.querySelectorAll('[data-hrc]').forEach(e=>{const t=st==='on'||st==='lost'?'Déconnecter':st==='busy'?'…':'Connecter';if(e.textContent!==t)e.textContent=t;e.disabled=st==='busy'})};
+ const paint=()=>{const b=now(),r=api.ref(),z=zone(b,r);document.querySelectorAll('[data-hrv]').forEach(e=>{const t=b==null?'–':String(b);if(e.textContent!==t)e.textContent=t});
+  document.querySelectorAll('[data-hrk]').forEach(e=>{const t=b==null?'♥ Ceinture cardio':'♥ '+b+' bpm'+(z?' · Zone '+z:'');if(e.textContent!==t)e.textContent=t});
+  document.querySelectorAll('[data-hron]').forEach(e=>{e.hidden=st!=='on'&&st!=='lost'});document.querySelectorAll('[data-hroff]').forEach(e=>{e.hidden=!OK||st==='on'||st==='lost'});
+  document.querySelectorAll('[data-hrfc]').forEach(e=>{e.hidden=!(st==='on'&&(!r||e.contains(document.activeElement)))});
+  document.querySelectorAll('[data-hrt]').forEach(e=>{const t=err||(st==='on'?dev.name+(b==null?' · en attente du signal':''):st==='busy'?'Connexion…':st==='lost'?'Signal perdu, reconnexion…':e.dataset.hrt||'Facultative. Porte-la, puis connecte-la.');if(e.textContent!==t)e.textContent=t});
+  document.querySelectorAll('[data-hrc]').forEach(e=>{const t=st==='on'||st==='lost'?'Déconnecter':st==='busy'?(e.dataset.hrl?'Connexion…':'…'):e.dataset.hrl||'Connecter';if(e.textContent!==t)e.textContent=t;e.disabled=st==='busy'})};
  const set=s=>{st=s;clearInterval(tm);if(s==='on'||s==='lost')tm=setInterval(paint,1000);paint();document.dispatchEvent(new CustomEvent('ashr',{detail:s}))};
- const got=v=>{const t=Date.now();if(v==null)return;val=v;if(R&&R.on()){const w=Math.min(5,Math.max(0,(t-(R.t||t-1000))/1000));R.s+=v*w;R.w+=w;R.m=Math.max(R.m,v)}if(R)R.t=t;at=t;last.push([t,v]);while(last.length&&t-last[0][0]>60000)last.shift();paint()};
+ const got=v=>{const t=Date.now();if(v==null)return;val=v;if(R){if(R.on())add(R,v,t);R.t=t}if(A){add(A,v,t);A.t=t}at=t;last.push([t,v]);while(last.length&&t-last[0][0]>60000)last.shift();paint()};
  const open=async()=>{const g=await dev.gatt.connect(),c=await(await g.getPrimaryService(0x180D)).getCharacteristic(0x2A37);c.addEventListener('characteristicvaluechanged',e=>got(parse(e.target.value)));await c.startNotifications()};
  const lost=async()=>{const k=run;if(st!=='on')return;set('lost');for(let i=0;i<40&&k===run;i++){await new Promise(r=>setTimeout(r,Math.min(2000+i*1500,20000)));if(k!==run)return;try{await open();if(k===run)set('on');return}catch(e){}}if(k===run)close()};
- const close=()=>{run++;const d=dev;dev=null;val=null;last=[];try{d&&d.gatt.disconnect()}catch(e){}set('off')};
+ const close=()=>{run++;const d=dev;dev=null;val=null;last=[];A=null;try{d&&d.gatt.disconnect()}catch(e){}set('off')};
  /* from a tap only: the browser shows its own list of devices */
  const connect=async()=>{if(!OK||st==='busy')return;err='';const k=++run;set('busy');
-  try{const d=await navigator.bluetooth.requestDevice({filters:[{services:[0x180D]},{namePrefix:'HRM'}],optionalServices:[0x180D]});if(k!==run)return;dev={name:d.name||'Ceinture cardio',gatt:d.gatt};d.addEventListener('gattserverdisconnected',()=>{if(k===run)lost()});await open();set('on')}
+  try{const d=await navigator.bluetooth.requestDevice({filters:[{services:[0x180D]},{namePrefix:'HRM'}],optionalServices:[0x180D]});if(k!==run)return;dev={name:d.name||'Ceinture cardio',gatt:d.gatt};d.addEventListener('gattserverdisconnected',()=>{if(k===run)lost()});await open();A={s:0,w:0,m:0,t:0};set('on')}
   catch(e){const no=e&&e.name==='NotFoundError',off=no&&/globally disabled|adapter/i.test(e.message||'');err=off?'Active le Bluetooth de ton appareil, puis réessaie.':no?'':'Connexion impossible. Porte la ceinture, humidifie les électrodes et ferme les autres applis qui l’utilisent.';close()}};
  document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-hrc]');if(!b)return;e.preventDefault();st==='on'||st==='lost'?close():connect()});
- const row=cls=>OK?`<div class="ashr" style="display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left"><span style="min-width:0"><b>♥ Ceinture cardio</b><br><span data-hrt style="font-size:14px;opacity:.8" role="status"></span></span><button type="button" class="${cls||''}" data-hrc style="flex:none"></button></div>`
+ document.addEventListener('change',e=>{const l=e.target.closest&&e.target.closest('[data-hrfc]');if(!l)return;const v=Math.round(+e.target.value||0);try{v>=140&&v<=225?localStorage.setItem('as_fcmax',v):localStorage.removeItem('as_fcmax')}catch(x){}e.target.blur();paint()});
+ const row=(cls,hint)=>OK?`<div class="ashr" style="display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left"><span style="min-width:0"><b data-hrk>♥ Ceinture cardio</b><br><span data-hrt="${hint||''}" style="font-size:14px;opacity:.8;font-weight:400"></span></span><button type="button" class="${cls||''}" data-hrc style="flex:none"></button></div><div data-hrfc hidden><label style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:10px;font-size:14px;font-weight:400;text-align:left"><span>Ta FC max, pour voir tes zones (facultatif)</span><input type="number" min="140" max="225" inputmode="numeric" placeholder="185" style="width:84px;flex:none;min-height:44px;font-size:16px;font-family:inherit;padding:0 10px;border:1px solid #8a90a0;border-radius:10px;background:transparent;color:inherit;margin:0"></label></div>`
   :`<div class="ashr" style="font-size:14px;opacity:.8;text-align:left">♥ Ceinture cardio : ${IOS?'l’iPhone ne donne pas accès au Bluetooth dans les applis web. Elle marche dans Chrome sur Android ou sur ordinateur.':'ouvre l’appli dans Chrome ou Edge, sur Android ou sur ordinateur.'}</div>`;
  /* same heart rate zones as AS Multi: share of threshold HR, else of maximum HR */
  const Z={z1:[.68,.80,.55,.65],z2:[.81,.89,.65,.78],z3:[.90,.93,.78,.85],z4:[.95,1,.86,.92],z5:[1,1.06,.92,1]};
  const range=(z,r)=>{const q=Z[z];if(!q||!r)return null;return r.lthr>0?[Math.round(r.lthr*q[0]),Math.round(r.lthr*q[1])]:r.fcmax>0?[Math.round(r.fcmax*q[2]),Math.round(r.fcmax*q[3])]:null};
  const zone=(b,r)=>{if(b==null||!r)return 0;const l=r.lthr>0?[.805,.895,.94,1].map(k=>k*r.lthr):r.fcmax>0?[.65,.78,.855,.92].map(k=>k*r.fcmax):null;return l?1+l.filter(x=>b>=x).length:0};
- return{ok:OK,row,paint,now,connect,close,range,zone,state:()=>st,
+ const api={ok:OK,ref,row,paint,now,connect,close,range,zone,state:()=>st,
   rec(on,keep){R=keep&&keep.w!=null?keep:{s:0,w:0,m:0};Object.defineProperty(R,'on',{value:on||(()=>true),configurable:true,enumerable:false});R.t=0;return R},
   stop(){const r=R;R=null;return r&&r.w>=60?{hr:Math.round(r.s/r.w),hrm:r.m}:{}},
-  peak(sec){const t=Date.now(),l=last.filter(x=>t-x[0]<=sec*1000).map(x=>x[1]);return l.length?Math.max(...l):null}}
+  since(){return A&&A.w>=60?{min:Math.round(A.w/60),hr:Math.round(A.s/A.w),hrm:A.m}:null},
+  peak(sec){const t=Date.now(),l=last.filter(x=>t-x[0]<=sec*1000).map(x=>x[1]);return l.length?Math.max(...l):null}};
+ return api
 })();
 /*END-ASHR*/</script>
 <script>
@@ -1081,7 +1092,7 @@ const linkMulti=async()=>{if(!multiOn()||mLinkBusy||!sb)return;mLinkBusy=true;
   const cur=data.data;cur.done={...(cur.done||{}),...ch};cur.upd=Date.now();
   const{error:e2}=await sb.from('as_multi_profils').upsert({user_id:S.uid,data:cur,updated_at:new Date().toISOString()});if(!e2){MULTI=cur;MPLAN=null;try{localStorage.setItem('rqm_'+S.uid,JSON.stringify(cur))}catch(e){}}}
  catch(e){}finally{mLinkBusy=false}};
-const render=()=>{if(adaptWeek())save(true);const c=C(),x=asTot(),n=lvOf(x),lo=75*(n-1)*n,hi=75*n*(n+1),t=today(),m=monday(t);
+const render=()=>{if(adaptWeek())save(true);if(!$('hrHome').firstChild)$('hrHome').innerHTML=ASHR.row('bg','Pour tes sorties avec GPS et le chrono guidé.');ASHR.paint();const c=C(),x=asTot(),n=lvOf(x),lo=75*(n-1)*n,hi=75*n*(n+1),t=today(),m=monday(t);
  $('lvn').textContent=n;$('rk').textContent=rankOf(n);$('xb').style.width=((x-lo)/(hi-lo)*100)+'%';
  $('xs').textContent=`${(x-lo).toLocaleString('fr-FR')} / ${(hi-lo).toLocaleString('fr-FR')} XP · série de ${streak()} sem.`;if($('asL'))$('asL').textContent=asLine();
  $('demo').hidden=!S.demo;$('meNm').textContent=S.demo?'Démo':(S.me&&S.me.name)||VW.name||'Mon espace';if(VW.av){$('meAv').src=VW.av;$('meAv').hidden=false}
@@ -1149,7 +1160,8 @@ const modal=h=>{dlg.innerHTML=h;ov.hidden=false};
 const close=()=>{ov.hidden=true;dlg.innerHTML=''};
 ov.addEventListener('click',e=>{if(e.target===ov)close()});
 /* heart rate: threshold or max HR from AS Multi, else the max HR given here (kept on this device) */
-const hrRef=()=>{const c=MULTI&&MULTI.cfg||{};if(c.lthr>0||c.fcmax>0)return{lthr:+c.lthr||0,fcmax:+c.fcmax||0};try{const v=+localStorage.getItem('as_fcmax');return v>0?{lthr:0,fcmax:v}:null}catch(e){return null}};
+const hrRef=()=>{const c=MULTI&&MULTI.cfg||{};if(c.lthr>0||c.fcmax>0)return{lthr:+c.lthr||0,fcmax:+c.fcmax||0};return ASHR.ref0()};
+ASHR.ref0=ASHR.ref;ASHR.ref=()=>hrRef();
 const hrTxt=r=>r.hr?'♥ '+r.hr+(r.hrm?' · max '+r.hrm:''):'';
 /* writes zone and target in the heart line; true when an easy block is run above its target */
 const hrLine=(box,out,z)=>{const b=ASHR.now(),ref=hrRef(),n=ASHR.zone(b,ref),g=z&&ASHR.range(z,ref),hi=!!(b!=null&&g&&z==='z2'&&b>g[1]+2);box.classList.toggle('hi',hi);
@@ -1484,10 +1496,7 @@ const pz=z=>{const r=zone(z);return r?`${pf(1000/r[1])}–${pf(1000/r[0])}`:''};
 const showSetup=()=>{$('k_setup').hidden=false;$('k_run').hidden=true;$('k_sum').hidden=true;$('k_vma').value=P.vma;['al','vo','vi'].forEach(k=>$('k_'+k+'On').checked=P[k]);$('k_tol').value=P.tol;$('k_dly').value=P.dly;
  const sg=segsOf();$('k_sName').textContent=SES?SES.n:'Sortie libre';$('k_sDate').textContent=SES?'Séance du plan · VMA '+String(P.vma).replace('.',',')+' km/h':'Sans séance chargée';
  $('k_sSteps').innerHTML=sg?sg.filter((s,i)=>!(s.l==='Récupération'&&sg[i-1]&&sg[i-1].e)).map(s=>`<li><i style="background:${ZC[s.z]}"></i><span>${esc(s.l)} · <b class="num">${mmss(s.s)}</b></span><span class="num">${pz(s.z)}</span></li>`).join(''):'<li><i style="background:var(--z2)"></i><span>Course libre, zone au choix</span><span></span></li>';
- $('k_fz').parentElement.hidden=!!SES;$('k_hrRow').innerHTML=ASHR.row();ASHR.paint();fcAsk()};
-const fcAsk=()=>{const c=MULTI&&MULTI.cfg||{};$('k_fcW').hidden=!(ASHR.state()==='on'&&!(c.lthr>0||c.fcmax>0));try{$('k_fc').value=localStorage.getItem('as_fcmax')||''}catch(e){}};
-document.addEventListener('ashr',()=>{if(!$('trk').hidden&&!$('k_setup').hidden)fcAsk()});
-$('k_fc').onchange=()=>{const v=Math.round(+$('k_fc').value||0);try{v>=140&&v<=225?localStorage.setItem('as_fcmax',v):localStorage.removeItem('as_fcmax')}catch(e){}};
+ $('k_fz').parentElement.hidden=!!SES;$('k_hrRow').innerHTML=ASHR.row();ASHR.paint()};
 $('k_vma').oninput=()=>{P.vma=+$('k_vma').value||P.vma;showSetup()};
 
 /* sons, voix, vibration */

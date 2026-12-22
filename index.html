@@ -1859,7 +1859,7 @@ const fiImport=async files=>{files=[...files].filter(f=>fileKind(f.name));if(!fi
 /* rides and swims from files: XP for the AS level and the shared boss, outside the running plan (same rates as Strava) */
 const fiCross=(acts,since)=>{const have=new Set([...(S.xev||[]),...EXT].map(e=>e.app+':'+e.id)),seen=new Set();let dup=0;
  const l=acts.map(a=>{const it=actToItem(a),app=a.sport;if(it.date>today()||it.date<since||it.min<5)return null;const id='file-'+it.date+it.time.replace(':','')+Math.round(a.dist);
-  if(seen.has(app+id))return null;seen.add(app+id);if(have.has(app+':'+id)||(S.xev||[]).some(e=>e.app===app&&e.day===it.date&&Math.abs((e.min||0)-it.min)<=3)||EXT.some(e=>e.app===app&&/^(bike|swim)-/.test(e.id)&&String(e.day).slice(0,10)===it.date&&Math.abs(e.xp/(app==='ride'?2.5:4)-it.min)<=Math.max(4,it.min*.07))){dup++;return null}
+  if(seen.has(app+id))return null;seen.add(app+id);if(have.has(app+':'+id)||(S.xev||[]).some(e=>e.app===app&&e.day===it.date&&Math.abs((e.min||0)-it.min)<=3)||EXT.some(e=>e.app===app&&/^(bike|swim|fit)-/.test(e.id)&&String(e.day).slice(0,10)===it.date&&Math.abs(e.xp/(app==='ride'?2.5:4)-it.min)<=Math.max(4,it.min*.07))){dup++;return null}
   return{app,id,day:it.date,min:it.min,km:it.km,xp:Math.min(1500,Math.round(it.min*(app==='ride'?2.5:4))),label:(a.name||(app==='ride'?'Sortie vélo':'Natation')).slice(0,60)}}).filter(Boolean).sort((a,b)=>a.day.localeCompare(b.day));
  return{l,dup}};
 const crossReview=(l,next)=>{

@@ -970,7 +970,7 @@ const sync=async()=>{if(!sb||!S.uid||S.demo)return;if(syBusy){syAgain=true;retur
 window.addEventListener('online',()=>sync());
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&typeof gaOn!=='undefined'&&gaOn&&S.uid)gaInbox()});
 const save=q=>{S.upd=Date.now();if(S.uid&&!S.demo)try{localStorage.setItem('rq_'+S.uid,JSON.stringify(S))}catch(e){}if(!q)render();clearTimeout(syT);syT=setTimeout(sync,800)};
-const C=()=>{const c=C0();if(!multiOn())return c;const mc=MULTI.cfg,p=mPlan(),f=p&&p[0];return{...c,race:mc.raceDate,start:f?f.m:c.start,goal:mc.raceName||'Triathlon',noRace:false}};
+const C=()=>{const c=C0();if(hybOn())return HYB.race?{...c,race:HYB.race,goal:HYB.name||'Hyrox',noRace:false}:c;if(!multiOn())return c;const mc=MULTI.cfg,p=mPlan(),f=p&&p[0];return{...c,race:mc.raceDate,start:f?f.m:c.start,goal:mc.raceName||'Triathlon',noRace:false}};
 const C0=()=>S&&S.cfg||{vma:14.5,race:addD(monday(today()),7*22+6),start:addD(monday(today()),-42),rpw:3,goal:'Course objectif'};
 
 const pace=(vma,p)=>60/(vma*p);
@@ -992,11 +992,12 @@ const mkItem=(m,P,o)=>{const k=o.k||1,base=o.t==='ef'?P.efd:o.t==='long'?P.lgd:3
  return{d:o.d,t:o.t,adj:o.adj||'',date:addD(m,o.d),sg,mn,load:mn*T[o.t].rpe}};
 const plan=m=>{if(multiOn()){const w=mWeek(m);if(!w)return{b:'F',as:false,adapted:false,notes:[],items:[]};
   return{b:PHB[w.ph]||'F',as:w.ph==='rec',adapted:false,notes:[],items:w.s.filter(x=>x.sport==='run').map(x=>{const t=T[x.rt]?x.rt:'ef',sg=x.sg.map(g=>({...g})),mn=Math.round(segMin(sg));return{d:(pd(x.date).getDay()+6)%7,t,adj:'',date:x.date,sg,mn,load:mn*T[t].rpe,msid:x.id}})}}
+ const hw=hybWeek(m);if(hw)return{b:PHB[hw[0].ph]||'F',as:hw[0].ph==='rec',adapted:false,notes:[],items:hw.map(x=>{const t=T[x.rt]?x.rt:'ef',sg=x.sg.map(g=>({...g})),mn=Math.round(segMin(sg));return{d:(pd(x.date).getDay()+6)%7,t,adj:'',date:x.date,sg,mn,load:mn*T[t].rpe}})};
  const P=basePlan(m),ov=S.wk&&S.wk[m],list=ov?ov.filter(o=>!o.skip):P.L.map(([d,t])=>({d,t}));
  return{b:P.b,as:P.as,adapted:!!(ov&&ov.some(o=>o.adj)),notes:ov?ov.filter(o=>o.adj).map(o=>({d:o.d,t:o.t,adj:o.adj,skip:!!o.skip})):[],items:list.map(o=>mkItem(m,P,o))}};
 
 /* ---------- coach adaptatif : recalcule la semaine en cours à partir du vécu ---------- */
-const adaptWeek=()=>{if(!S.cfg||S.demo||multiOn())return false;const t=today(),m=monday(t),P=basePlan(m),old=(S.wk&&S.wk[m])||null;
+const adaptWeek=()=>{if(!S.cfg||S.demo||multiOn()||hybWeek(monday(today())))return false;const t=today(),m=monday(t),P=basePlan(m),old=(S.wk&&S.wk[m])||null;
  const base=P.L.map(([d,ty])=>({d,t:ty})),isPast=o=>addD(m,o.d)<t;
  const past=(old||base).filter(isPast).map(o=>({...o})),fut=base.filter(o=>!isPast(o)).map(o=>({...o}));
  const rs=S.runs.filter(r=>monday(r.date)===m);
@@ -1095,7 +1096,7 @@ const missionItem=()=>{const t=today(),w=weekState(monday(t));const td=w.items.f
  const nw=weekState(addD(monday(t),7)),n2=nw.items[0];return n2?{it:n2,w:nw,lab:'Semaine prochaine · '+DAYL[n2.d]}:null};
 /* ---------- AS Coaching : niveau commun avec AS Lift ---------- */
 const AS_BOSSES=['Le Golem du Canapé','La Liche de la Flemme','Le Troll des Excuses','Le Dragon du Grignotage','Le Spectre du Réveil',"L'Hydre du Scroll"];
-const AS_APP={lift:'muscu',run:'course',ride:'vélo',swim:'natation',multi:'multi',other:'autre'};
+const AS_APP={lift:'muscu',run:'course',ride:'vélo',swim:'natation',multi:'multi',hybrid:'hybrid',other:'autre'};
 let EXT=[],asLast='',asBusy=false;try{EXT=JSON.parse(localStorage.getItem('as_ext')||'[]')}catch(e){}
 /* this app's own XP events: one per run, one per perfect week, plus rides and swims imported from Strava */
 const asOwn=()=>{if(!S||S.demo)return[];const out=S.runs.map(r=>({app:'run',id:String(r.id),day:r.date,xp:Math.max(0,Math.round(r.xp||0)),label:((T[r.t]&&T[r.t].n)||'Course').slice(0,60)}));
@@ -1136,9 +1137,17 @@ const multiOn=()=>!!(MULTI&&MULTI.cfg&&MULTI.cfg.linkRun!==false&&MULTI.cfg.race
 const mPlan=()=>{if(!multiOn())return null;const vma=+C0().vma||0,k=JSON.stringify([MULTI.cfg,MULTI.done,vma]);
  if(!MPLAN||MPLAN.k!==k){try{MPLAN={k,w:ASM.buildPlan({...MULTI.cfg,vma},MULTI.done||{})}}catch(e){MPLAN={k,w:[]}}}return MPLAN.w};
 const mWeek=m=>{const p=mPlan();return p&&p.find(w=>w.m===m)};
-const loadMulti=async()=>{if(!sb||!S||!S.uid||S.demo)return;
+const loadMulti=async()=>{if(!sb||!S||!S.uid||S.demo)return;await loadHyb();
  try{const{data,error}=await sb.from('as_multi_profils').select('data').eq('user_id',S.uid).maybeSingle();if(error)throw error;MULTI=data&&data.data||null;MPLAN=null;try{localStorage.setItem('rqm_'+S.uid,JSON.stringify(MULTI))}catch(e){}}
  catch(e){try{MULTI=JSON.parse(localStorage.getItem('rqm_'+S.uid)||'null');MPLAN=null}catch(x){}}};
+/* ---------- AS Hybrid: during a Hyrox build-up (and no triathlon), AS Run runs the running sessions published by AS Hybrid.
+   AS Hybrid ticks its own session when it sees the run in the shared XP, so nothing is written back from here. */
+let HYB=null;
+const hybOn=()=>!!(HYB&&HYB.runs&&HYB.runs.some(r=>r.date>=today())&&S&&S.cfg&&!S.demo&&!multiOn());
+const hybWeek=m=>{if(!hybOn())return null;const l=HYB.runs.filter(r=>monday(r.date)===m);return l.length?l:null};
+const loadHyb=async()=>{if(!sb||!S||!S.uid||S.demo)return;const k='rqh_'+S.uid;
+ try{const{data,error}=await sb.from('as_hybrid_profils').select('data').eq('user_id',S.uid).maybeSingle();if(error)throw error;HYB=data&&data.data&&data.data.pub||null;try{localStorage.setItem(k,JSON.stringify(HYB))}catch(e){}}
+ catch(e){try{HYB=JSON.parse(localStorage.getItem(k)||'null')}catch(x){}}};
 let mLinkBusy=false;
 const linkMulti=async()=>{if(!multiOn()||mLinkBusy||!sb)return;mLinkBusy=true;
  try{const ses=mPlan().flatMap(w=>w.s).filter(x=>x.sport==='run'),by={};ses.forEach(x=>(by[x.date]=by[x.date]||[]).push(x));
@@ -1158,7 +1167,7 @@ const render=()=>{if(adaptWeek())save(true);if(!$('hrHome').firstChild)$('hrHome
  // mission
  const mi=missionItem();
  if(mi){const{it}=mi,ty=T[it.t],cs=compact(it.sg),zs=[...new Set(it.sg.map(s=>s.z))];
-  $('mission').innerHTML=`<div><div class="when">${mi.lab}${mi.w.as?' · semaine d’assimilation':''}${multiOn()?' · plan <a href="../as-multi/" style="color:inherit">AS Multi</a>':''}</div><h1 class="mt">${ty.n}</h1>
+  $('mission').innerHTML=`<div><div class="when">${mi.lab}${mi.w.as?' · semaine d’assimilation':''}${multiOn()?' · plan <a href="../as-multi/" style="color:inherit">AS Multi</a>':hybWeek(monday(it.date))?' · plan <a href="../as-hybrid/" style="color:inherit">AS Hybrid</a>':''}</div><h1 class="mt">${ty.n}</h1>
   <div class="meta"><span><b class="num">${it.mn} min</b></span><span>Charge prévue <b class="num">${it.load}</b></span><span>Bloc <b>${BL[mi.w.b][0]}</b></span></div>
   <div class="prof">${zBar(it.sg)}</div><div class="leg">${zs.map(z=>`<span><i style="background:${ZC[z]}"></i>${Z[z][2]} <b class="num">${zPace(z)}</b></span>`).join('')}</div>
   ${it.adj?`<p class="coach">↻ Adapté par ton coach : ${esc(it.adj)}</p>`:''}<p class="why">${ty.why}</p></div>

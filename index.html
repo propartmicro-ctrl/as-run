@@ -178,7 +178,7 @@ const DIST={
  sprint:{n:'Sprint',sw:750,bk:20,rn:5,longBike:90,longRun:60,swimLong:1200,taper:1,share:[.2,.45,.35],xp:600},
  olympique:{n:'Olympique',sw:1500,bk:40,rn:10,longBike:150,longRun:80,swimLong:2000,taper:1,share:[.18,.47,.35],xp:900},
  half:{n:'Half (70.3)',sw:1900,bk:90,rn:21.1,longBike:225,longRun:115,swimLong:2600,taper:2,share:[.16,.5,.34],xp:1200},
- full:{n:'XXL / Ironman',sw:3800,bk:180,rn:42.2,longBike:330,longRun:165,swimLong:3800,taper:2,share:[.15,.52,.33],xp:1500}
+ full:{n:'XXL / Ironman',sw:3800,bk:180,rn:42.2,longBike:330,longRun:150,swimLong:3800,taper:2,share:[.15,.52,.33],xp:1500}
 };
 const HOURS={'4-6':[4,6],'6-8':[6,8],'8-10':[8,10],'10-13':[10,13],'13-16':[13,16]};
 const DAYS=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
@@ -208,7 +208,7 @@ function target(cfg,sport,z){
 const ZN={1:'récupération',2:'endurance',3:'tempo',ss:'sweet spot',4:'seuil',5:'VO2max'};
 
 /* ---- week skeleton ---- */
-function weeks(cfg){
+function weeks1(cfg){
  const D=DIST[cfg.dist]||DIST.full,race=cfg.raceDate,rw=monday(race);
  let start=monday(cfg.start||ds(new Date()));if(start>rw)start=rw;
  const n=Math.round((pd(rw)-pd(start))/6048e5)+1,out=[];
@@ -411,7 +411,7 @@ function runSession(cfg,wk,date,kind,min){min=r5(min);
  const why=kind==='q'&&ph==='rec'?'On récupère en gardant de la vivacité.':RUNWHY[t]||'';
  const s=mk(cfg,wk,date,'run',kind,real,steps,why,kind!=='e'&&!(kind==='q'&&ph==='rec'));s.sg=sg;s.rt=t;return s}
 
-function weekSessions(cfg,wk){
+function weekSessions1(cfg,wk){
  const D=DIST[cfg.dist]||DIST.full,M=wk.h*60,swims=Math.max(1,Math.min(3,+cfg.swims||2));
  const lb=+cfg.longBike,lr=+cfg.longRun,list=[];
  const dateOf=dow=>addD(wk.m,(dow+6)%7);
@@ -451,18 +451,115 @@ function weekSessions(cfg,wk){
   list.push(sp==='swim'?swimSession(cfg,wk,d,k,swOf(k)):sp==='bike'?bikeSession(cfg,wk,d,k,k==='q'?qB:eB):runSession(cfg,wk,d,k,k==='q'?qR:eR))}));
  return list.sort((a,b)=>a.date.localeCompare(b.date)||(a.sport==='swim'?-1:1));
 }
-/* a week marked hard or with missed key sessions makes the next one 10 % lighter */
+/* ---- plan rules since December 2026: a real rest day (or two), a start at the athlete's current volume, load weeks that
+   grow by 10 % at most, one easier week in four counted back from the taper, and long bike / long run weeks taking turns
+   on long distances. Weeks before cfg.v2 keep the previous rules (weeks1, weekSessions1) so sessions already done stay in place. ---- */
+const PLV2='2026-12-28';
+const PLNOW={'0-3':2,'3-5':4,'5-8':6.5,'8-11':9.5,'11+':12};
+const plClamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const plRestN=cfg=>+cfg.rest||((HOURS[cfg.hours]||HOURS['8-10'])[1]<=6?2:1);
+/* rest days: the day after the long run (or the one chosen), then the day after the long ride, else the eve of the weekend */
+function plRest(cfg){const lb=+cfg.longBike,lr=+cfg.longRun,free=[];for(let k=1;k<=7;k++){const d=(lr+k)%7;if(d!==lb&&d!==lr)free.push(d)}
+ const w=cfg.restDay,r=[w!==undefined&&w!==''&&w!==null&&free.includes(+w)?+w:free[0]];
+ if(plRestN(cfg)>1){const L=free.filter(d=>d!==r[0]),a=(lb+1)%7;r.push(L.includes(a)?a:L[L.length-1])}
+ return{free,rest:r,work:free.filter(d=>!r.includes(d))}}
+/* minutes of each session of a training week. pB, pR: longest ride and run so far */
+function plSplit(cfg,wk,pB,pR){
+ const D=DIST[cfg.dist]||DIST.full,sh=D.share,M=wk.h*60,ph=wk.ph,rec=ph==='rec',tp=ph==='taper',S={};
+ const nS=Math.min(plClamp(+cfg.swims||2,1,3),M<210?1:M<330?2:3),long=cfg.dist==='full'||cfg.dist==='half';
+ const s0=plClamp(M*sh[0]*(nS===3?1.15:nS===2?.95:.6)/nS,rec||tp||M<330?30:long?(M>=420?45:38):33,75),hard=ph==='peak'||ph==='build';
+ S.swim=(nS===3?(hard?[.8,.9,1.3]:[.95,1,1.05]):nS===2?(hard?[.85,1.25]:[.95,1.05]):[1]).map(k=>Math.max(30,s0*k));
+ const R=M-S.swim.reduce((a,b)=>a+b,0),fo=wk.fo||'',k=sh[1]/(sh[1]+sh[2])+(fo==='bike'?.1:fo==='run'?-.12:0),bM=R*k,rM=R-bM;
+ if(rec||tp){const c=rec?.65:wk.w===2?.6:.42;S.lb=pB*c;S.lr=pR*c}
+ else{S.lb=Math.min(D.longBike*(fo==='run'?.75:1),bM*(M<330?.8:.76),pB+30);S.lr=Math.min(D.longRun*(fo==='bike'?.7:1),rM*(fo==='run'?.68:.62),pR+(wk.inj?8:12))}
+ S.lb=Math.max(45,Math.min(S.lb,D.longBike));S.lr=Math.max(30,Math.min(S.lr,D.longRun));
+ S.brick=hard&&M>=300&&fo!=='run'&&!wk.inj?plClamp(rM*.14,15,40):0;
+ /* shortest version of each hard session: warm-up, main set, cool-down */
+ const mB={build:50,peak:75,rec:45,taper:40}[ph]||60,mR=wk.soft||wk.inj||rec?32:{build:53,peak:60,taper:45}[ph]||42;
+ S.bq=plClamp((bM-S.lb)*(bM-S.lb>120?.55:1),wk.soft?45:mB,90);const be=bM-S.lb-S.bq;S.be=be>=30?Math.min(be,120):0;
+ const rr=rM-S.lr-S.brick;S.rq=plClamp(rr*(rr>75?.55:1),mR,Math.max(70,mR));const re=rr-S.rq;S.re=re>=25?Math.min(re,75):0;
+ /* a small week keeps fewer sessions, not shorter ones */
+ const tot=()=>S.lb+S.lr+S.brick+S.bq+S.be+S.rq+S.re+S.swim.reduce((a,b)=>a+b,0);
+ const cut=[()=>S.re=0,()=>S.be=0,()=>{if(S.swim.length>2)S.swim.shift()},()=>S.brick=0,()=>{if(S.swim.length>1)S.swim.pop()},()=>S.rq=0];
+ for(const c of cut){if(tot()<=M*1.08)break;c()}
+ const over=M*1.05/tot();if(over<1){S.lb*=Math.max(.8,over);S.lr*=Math.max(.8,over)}
+ return S}
+function weeks(cfg){
+ const old=weeks1(cfg),D=DIST[cfg.dist]||DIST.full,n=old.length,v2=cfg.v2||PLV2,H=HOURS[cfg.hours]||HOURS['8-10'],now=PLNOW[cfg.now]||0,inj=!!cfg.inj;
+ const T=Math.max(0,n-1-D.taper),pk=plClamp(Math.ceil(T*.2),T?1:0,3),bd=plClamp(Math.ceil(T*.45),T>1?1:0,8),long=cfg.dist==='full'||cfg.dist==='half';
+ const first=old.findIndex(w=>w.m>=v2),f0=first<0?n:first,isRec=b=>b%4===3&&n-1-(b+D.taper+1)-f0>=2;
+ const s0=Math.min(H[1]*.85,now?Math.max(2,now*1.05):H[0]*.8);
+ let K=0;for(let i=f0;i<n;i++){const b=n-1-i-D.taper-1;if(b>=2&&!isRec(b))K++}
+ let k=0,last=0,top=s0,pB=Math.max(50,s0*60*.36),pR=Math.max(30,s0*60*(inj?.15:.19));
+ return old.map((o,i)=>{if(o.m<v2)return{...o,old:true};
+  const w=o.w,b=w-D.taper-1;let ph=w===0?'race':w<=D.taper?'taper':b<pk?'peak':b<pk+bd?'build':'base';if((ph==='base'||ph==='build')&&isRec(b))ph='rec';
+  let h;if(ph==='race')h=top*.35;else if(ph==='taper')h=top*(D.taper===1?.55:w===2?.7:.5);else if(ph==='rec')h=last*.65;
+  else{const goal=s0+(H[1]-s0)*(K>1?Math.min(1,k/(K-1)):0);h=last?Math.min(goal,Math.max(last*(inj?1.07:1.1),last+.35)):s0;k++;last=h;top=Math.max(top,h)}
+  const x={i,m:o.m,w,ph,h,f:Math.min(1,h/H[1])};
+  if(inj&&k<=6)x.inj=1;if((now?now<=4:H[1]<=6)&&k<=3)x.soft=1;
+  if(ph==='race')return x;
+  if(long&&(ph==='build'||ph==='peak'))x.fo=b%2?'run':'bike';
+  x.sp=plSplit(cfg,x,pB,pR);if(ph!=='rec'&&ph!=='taper'){pB=Math.max(pB,x.sp.lb);pR=Math.max(pR,x.sp.lr)}
+  return x})}
+function weekSessions(cfg,wk){
+ if(wk.old)return weekSessions1(cfg,wk);
+ const list=[],dateOf=d=>addD(wk.m,(d+6)%7),lb=+cfg.longBike,lr=+cfg.longRun,by=l=>l.sort((a,b)=>a.date.localeCompare(b.date)||(a.sport==='swim'?-1:1));
+ if(wk.ph==='race'){ // two days before: full rest. The day before: wake the legs up
+  const race=cfg.raceDate,eve=addD(race,-1),off=addD(race,-2),small=(HOURS[cfg.hours]||[8,10])[1]<=6,tw={...wk,ph:'taper',w:1};
+  [[1,'swim','tech',25],[2,'bike','q',45],[3,'run','q',30],[4,'swim','css',25],[5,'bike','e',30],[6,'run','e',20]].forEach(([dow,sp,k,m])=>{const d=dateOf(dow);if(d>=off||(small&&dow===1))return;
+   list.push(sp==='swim'?swimSession(cfg,tw,d,k,m):sp==='bike'?bikeSession(cfg,tw,d,k,m):runSession(cfg,tw,d,k,m))});
+  if(eve>=wk.m)list.push(mk(cfg,wk,eve,'multi','veille',30,[['Activation','15 min vélo avec 3 × 1 min vite, 10 min course avec 4 accélérations, 10 min de nage si possible',''],['Préparation','Dépose du vélo, sacs prêts, repas riche en glucides, coucher tôt','']],'La veille : réveiller les jambes, pas les fatiguer.'));
+  list.push(mk(cfg,wk,race,'multi','race',0,[],'Le jour J.',true));return by(list)}
+ const a=wk.adj&&wk.k?wk.k:1,s=wk.sp,W=plRest(cfg).work,easy={...wk,ph:'rec'},L=W.map(()=>({m:0,sp:[],q:0}));
+ const near=(d,o)=>(d+o+7)%7,cost=d=>(near(d,1)===lb||near(d,1)===lr?2:0)+(near(d,-1)===lb?2:near(d,-1)===lr?3:0);
+ /* hard sessions: away from each other and from the long ones */
+ let best=[0,W.length-1],bc=99;W.forEach((x,i)=>W.forEach((y,j)=>{if(i===j)return;const g=(y-x+7)%7,c=cost(x)+cost(y)+(g===1||g===6?3:0)+(i<j?0:.5);if(c<bc){bc=c;best=[i,j]}}));
+ const put=(j,sp,ses,q)=>{L[j].m+=ses.min;L[j].sp.push(sp);if(q)L[j].q=1;list.push(ses)};
+ const pick=sp=>{let b=-1,c0=1e9;W.forEach((d,j)=>{if(L[j].sp.length>1||L[j].sp.includes(sp))return;const c=L[j].m+(L[j].q?60:0)+(near(d,1)===lb?15:0);if(c<c0){c0=c;b=j}});return b};
+ const add=(sp,min,mkS)=>{if(!min)return;const j=pick(sp);if(j>=0)put(j,sp,mkS(dateOf(W[j]),min*a))};
+ list.push(bikeSession(cfg,wk,dateOf(lb),'long',s.lb*a));
+ if(s.brick)list.push(runSession(cfg,wk,dateOf(lb),'brick',s.brick*a));
+ list.push(runSession(cfg,wk,dateOf(lr),'long',s.lr*a));
+ if(s.bq)put(best[0],'bike',bikeSession(cfg,wk.soft&&wk.ph!=='taper'?easy:wk,dateOf(W[best[0]]),'q',s.bq*a),1);
+ if(s.rq)put(best[1],'run',runSession(cfg,(wk.soft||wk.inj)&&wk.ph!=='taper'?easy:wk,dateOf(W[best[1]]),'q',s.rq*a),1);
+ const sk=s.swim.length===3?['tech','css','long']:s.swim.length===2?['css','long']:['long'],sw=i=>s.swim[i]&&add('swim',s.swim[i],(d,m)=>swimSession(cfg,wk,d,sk[i],Math.max(30,m)));
+ if(s.swim.length===3){sw(1);add('run',s.re,(d,m)=>runSession(cfg,wk,d,'e',m));sw(2);add('bike',s.be,(d,m)=>bikeSession(cfg,wk,d,'e',m));sw(0)}
+ else{sw(0);add('run',s.re,(d,m)=>runSession(cfg,wk,d,'e',m));sw(1);add('bike',s.be,(d,m)=>bikeSession(cfg,wk,d,'e',m))}
+ return by(list)}
+/* a week marked hard or with missed key sessions makes the next one 10 % lighter; a week the athlete asked to ease (cfg.ease) is 25 % lighter */
 function adjustFactor(cfg,ws,i,done){
- if(i===0)return 1;const prev=weekSessions(cfg,ws[i-1]),keys=prev.filter(s=>s.key&&s.date<ds(new Date()));
+ const ez=cfg.ease&&cfg.ease[ws[i].m]?.75:1;
+ if(i===0)return ez;const prev=weekSessions(cfg,ws[i-1]),keys=prev.filter(s=>s.key&&s.date<ds(new Date()));
  const hard=prev.filter(s=>done[s.id]&&done[s.id].st==='ok'&&done[s.id].rpe>=3).length,miss=keys.filter(s=>done[s.id]&&done[s.id].st==='skip').length;
- return hard>=2||miss>=2?.9:1;
+ return Math.min(ez,hard>=2||miss>=2?.9:1);
 }
 function buildPlan(cfg,done={}){
- const ws=weeks(cfg);return ws.map((w,i)=>{const a=adjustFactor(cfg,ws,i,done);const ww=a<1?{...w,h:w.h*a,adj:true}:w;return{...ww,s:weekSessions(cfg,ww)}});
+ const ws=weeks(cfg);return ws.map((w,i)=>{const a=adjustFactor(cfg,ws,i,done);const ww=a<1?{...w,h:w.h*a,adj:true,k:a}:w,s=weekSessions(cfg,ww);
+  const o={...ww,s};if(!w.old)o.rest=[0,1,2,3,4,5,6].map(j=>addD(w.m,j)).filter(d=>!s.some(x=>x.date===d));return o});
 }
+/* ---- is the goal realistic? lv 0 yes, 1 ambitious, 2 not advised; r: the reasons, each with its own level ---- */
+const PLNEED={sprint:{w:6,h:3.5,lb:50,lr:30},olympique:{w:8,h:4.5,lb:80,lr:50},half:{w:12,h:6.5,lb:150,lr:80},full:{w:20,h:9.5,lb:255,lr:120}};
+const plGoal=(t,lo,hi,per)=>{const m=String(t||'').match(/^\s*(\d{1,2})\s*[h:' ]\s*(\d{2})/i);if(!m)return 0;return[m[1]*3600+m[2]*60,m[1]*60+ +m[2]].find(s=>s/per>=lo&&s/per<=hi)||0};
+/* flat, windless road: speed for a given power, 84 kg with the bike */
+const plSpeed=w=>{let a=3,b=20;for(let i=0;i<30;i++){const v=(a+b)/2;.5*1.2*.3*v**3+.0045*84*9.81*v>w*.97?b=v:a=v}return a*3.6};
+function feasible(cfg){
+ const k=DIST[cfg.dist]?cfg.dist:'full',D=DIST[k],N=PLNEED[k],now=PLNOW[cfg.now]||0,P=buildPlan(cfg),W=P.filter(w=>!w.old&&w.ph!=='race'),r=[],add=(lv,t)=>r.push({lv,t}),cap=s=>s.replace(/^./,c=>c.toUpperCase());
+ const n=P.length,mx=kk=>Math.max(0,...W.flatMap(w=>w.s).filter(s=>s.kind==='long'&&s.sport===kk).map(s=>s.min)),h=Math.max(0,...W.map(w=>w.s.reduce((a,s)=>a+s.min,0)/60)),lb=mx('bike'),lr=mx('run');
+ const need=Math.round(N.w*(now>=N.h?.6:now&&now<=2&&k!=='sprint'?1.3:1));
+ if(n<need)add(n<need*.6?2:1,(n>1?n+' semaines':'Une semaine')+' jusqu’à la course : pour ce format, à partir de ton niveau actuel, compte plutôt '+need+' semaines.');
+ if(h<N.h)add(h<N.h*.8?2:1,'Ton plan monte à '+fmtMin(r5(h*60))+' par semaine : pour ce format, vise plutôt '+fmtMin(N.h*60)+' au plus fort'+((HOURS[cfg.hours]||[0,0])[1]<N.h?', donc une fourchette d’heures plus haute.':'. Sans monter trop vite, il manque des semaines.'));
+ if(lb<N.lb*.97)add(lb<N.lb*.7?2:1,'Ta plus longue sortie vélo sera de '+fmtMin(lb)+' : il faudrait approcher '+fmtMin(N.lb)+' avant la course.');
+ if(lr<N.lr*.97)add(lr<N.lr*.7?2:1,'Ta plus longue course à pied sera de '+fmtMin(lr)+' : il faudrait approcher '+fmtMin(N.lr)+'.');
+ if(cfg.inj)add(k==='half'||k==='full'?1:0,'Douleur ou blessure récente : pas d’intensité en course les 6 premières semaines. Si la douleur revient, consulte avant de continuer.');
+ const g=cfg.goal||{},sw=plGoal(g.swim,60,240,D.sw/100),bk=plGoal(g.bike,72,240,D.bk),rn=plGoal(g.run,160,600,D.rn);
+ if(sw&&cfg.css>0&&sw/(D.sw/100)<+cfg.css+1)add(1,'Natation en '+g.swim+' : c’est '+fmtPace(sw/(D.sw/100))+' /100 m, au-dessus de ton allure seuil actuelle ('+fmtPace(cfg.css)+'). Aujourd’hui, compte plutôt '+plHM((+cfg.css+6)*D.sw/100)+'.');
+ if(bk&&cfg.ftp>0){const v=D.bk/(bk/3600),x=plSpeed(cfg.ftp*RACEP[k][1]);if(v>x*1.06)add(1,'Vélo en '+g.bike+' : '+v.toFixed(1).replace('.',',')+' km/h de moyenne. Avec ta FTP actuelle, compte plutôt '+plHM(D.bk/x*3600)+' sur parcours plat et sans vent (estimation).')}
+ const v=vmaOf(cfg),z={full:.74,half:.81,olympique:.88,sprint:.9}[k];if(rn&&v){const p=3600/(v*z);if(rn/D.rn<p*.98)add(1,'Course en '+g.run+' : c’est '+fmtPace(rn/D.rn)+' /km. À ton niveau actuel, le plus rapide raisonnable après le vélo est '+fmtPace(p)+' /km, soit '+plHM(p*D.rn)+'.')}
+ return{lv:Math.max(0,...r.map(x=>x.lv)),r,n,h,lb,lr}}
+const plHM=s=>{const m=Math.round(s/60);return Math.floor(m/60)+' h '+pad2(m%60)};
 const XPR={swim:4,bike:2.5,run:3.5,multi:3};
 const xpOf=(s,min,cfg)=>s.kind==='race'?((DIST[cfg&&cfg.dist]||DIST.full).xp):Math.min(1500,Math.round((min||s.min)*(XPR[s.sport]||3)));
-if(false&&typeof module!=='undefined')module.exports={RZ,RUNTYPE,vmaOf,zwo,bikeBlocks,DIST,HOURS,DAYS,PH,ZN,weeks,weekSessions,buildPlan,target,fmtMin,fmtPace,ds,pd,addD,monday,xpOf,swimSets,swSteps,swM,swSec,swText,swLevel,swPace,swRep,swItS,swItM,swLabel,swHead,swBlock,SW_TH,SW_DRILL,SW_GEAR,SW_ST};
+if(false&&typeof module!=='undefined')module.exports={RZ,RUNTYPE,vmaOf,zwo,bikeBlocks,DIST,HOURS,DAYS,PH,ZN,weeks,weekSessions,buildPlan,feasible,plRest,target,fmtMin,fmtPace,ds,pd,addD,monday,xpOf,swimSets,swSteps,swM,swSec,swText,swLevel,swPace,swRep,swItS,swItM,swLabel,swHead,swBlock,SW_TH,SW_DRILL,SW_GEAR,SW_ST};
 
 return{buildPlan,PH,DIST};})();
 </script>

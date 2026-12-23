@@ -2195,8 +2195,9 @@ window.AS_AVIS={app:'run',name:'AS Run',cache:'as-run-',sb:()=>window.asSb&&asSb
  const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  let dlg=null,text='',kind='',info=null;
  const wait=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(Error('timeout')),ms))]);
- /* the cache name in sw.js is the version really installed on this device: nothing else to keep up to date */
- const version=async()=>{try{const k=(await caches.keys()).filter(x=>x.startsWith(C.cache)).map(x=>x.slice(C.cache.length));return k.sort((a,b)=>parseInt(b.slice(1))-parseInt(a.slice(1)))[0]||''}catch(e){return''}};
+ /* version = the cache name in sw.js: the copy on this device, or the file online when the browser has cleared its caches. Nothing else to keep up to date */
+ const version=async()=>{try{const k=(await caches.keys()).filter(x=>x.startsWith(C.cache)).map(x=>x.slice(C.cache.length)).sort((a,b)=>parseInt(b.slice(1))-parseInt(a.slice(1)));if(k[0])return k[0]}catch(e){}
+  try{const t=await wait(fetch('sw.js').then(r=>r.text()),4000);return(t.match(new RegExp(C.cache+'(v\\d+)'))||[])[1]||''}catch(e){return''}};
  const device=async()=>{const u=navigator.userAgent,g=r=>(u.match(r)||[])[1]||'';let o='',m='',b='';
   if(/iPhone|iPod/.test(u))o='iPhone';else if(/iPad/.test(u)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)o='iPad';
   if(o){const v=g(/OS (\d+[_.]\d+)/).replace('_','.');if(v)o+=', iOS '+v+(parseFloat(v)>=18.6?' ou plus récent':'')}

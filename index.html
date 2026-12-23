@@ -651,7 +651,7 @@ return{buildPlan,PH,DIST};})();
   <div class="tabs"><button type="button" id="aIn" class="on" aria-pressed="true">Connexion</button><button type="button" id="aUp" aria-pressed="false">Créer un compte</button></div>
   <label>E-mail<input id="aE" type="email" autocomplete="email" inputmode="email" required></label>
   <label id="aPw">Mot de passe<input id="aP" type="password" autocomplete="current-password" minlength="8" required></label>
-  <label id="aCg" class="sw" style="display:none;grid-template-columns:auto 1fr;align-items:center;gap:10px;font-weight:600;font-size:15px"><input id="aC" type="checkbox" style="width:22px;height:22px;accent-color:var(--tt)"><span>J’accepte la <button type="button" class="lnk" id="aPriv">politique de confidentialité</button></span></label>
+  <label id="aCg" class="sw" style="display:none;grid-template-columns:auto 1fr;align-items:start;gap:10px;font-weight:400;font-size:15px"><input id="aC" type="checkbox" style="width:22px;height:22px;accent-color:var(--tt)"><span>J’ai au moins 15 ans et j’accepte que mes données d’entraînement et de santé (cardio, poids, ressenti) soient enregistrées. <a href="../confidentialite.html" target="_blank" rel="noopener" style="color:var(--tt)">Confidentialité</a></span></label>
   <div class="amsg" id="aM" role="status"></div>
   <button class="b1" id="aGo" style="min-height:56px;font-size:18px">Se connecter</button>
   <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px"><button type="button" class="lnk" id="aMagic">Recevoir un lien de connexion</button><button type="button" class="lnk" id="aForgot">Mot de passe oublié ?</button></div>
@@ -1160,8 +1160,8 @@ const segs=(t,dur,blk,as,lv)=>{const s=[],add=(l,m,z,e)=>s.push({l,s:Math.round(
  else if(t==='long'){add('Mise en route',10,'z1');if(blk==='S'&&!as){add('Endurance',dur-30,'z2');add('Fin à allure spécifique',20,'z3',1)}else add('Endurance',dur-10,'z2')}
  else if(t==='vmac'){wu();const sets=blk==='A'?1:2,n=as?8:10;for(let k=1;k<=sets;k++){rep(n,.5,'z5',.5,'30" vite');if(k<sets)add('Récupération entre séries',3,'z1')}cd()}
  else if(t==='vmal'){wu();rep(as?4:6,3,'z5',2,'Effort');cd()}
- else if(t==='seuil'){wu();rep(as?2:3,10,'z4',2,'Bloc seuil');cd()}
- else if(t==='spec'){wu();rep(as?2:3,15,'z3',3,'Bloc spécifique');cd()}
+ else if(t==='seuil'){wu();rep(as?2:3,lv==='deb'?8:10,'z4',2,'Bloc seuil');cd()}
+ else if(t==='spec'){wu();rep(as?2:3,lv==='deb'?10:15,'z3',3,'Bloc spécifique');cd()}
  else if(t==='fartlek'){wu();rep(as?6:8,2,'z4',1,'Accélération');cd()}
  else if(t==='rappel'){wu();rep(6,1,'z5',1,'Rappel');cd()}
  else add('Course',dur||45,'z2');
@@ -1199,11 +1199,13 @@ const zPace=z=>`${pFmt(pace(C().vma,Z[z][1]))}–${pFmt(pace(C().vma,Z[z][0]))}`
 /* ---------- plan périodisé ---------- */
 const blockOf=m=>{const w=Math.ceil((dDiff(m,C().race)+1)/7);return w<=0?'F':w<=2?'A':w<=8?'S':w<=16?'C':'F'};
 const LVK={deb:.7,occ:.85,reg:1,perf:1.15},GLK={'5k':.75,'10k':.85,semi:1,mara:1.15,trail:1.15,tri:1.1,none:.9};
+/* beginners: volume grows over the first 6 weeks, nothing hard for 2 weeks, then fartlek, threshold from week 5 on */
+const DEBK=[.65,.72,.79,.86,.93];
 const dayPlan=(days,q1,q2)=>{const d=[...days].sort((a,b)=>a-b),n=d.length,lg=d.includes(6)?6:d.includes(5)?5:d[n-1],rest=d.filter(x=>x!==lg),ty={1:[],2:[q1],3:[q1,'ef'],4:[q1,'ef','recup'],5:['recup',q1,'ef',q2],6:['recup',q1,'ef',q2,'recup']}[n]||[];return[...rest.map((x,i)=>[x,ty[i]||'ef']),[lg,'long']].sort((a,b)=>a[0]-b[0])};
-const basePlan=m=>{const c=C(),b=blockOf(m),idx=Math.max(0,Math.floor(dDiff(c.start,m)/7)),as=b!=='A'&&idx%4===3,k=(as?.7:1)*(LVK[c.lvl]||1);
- const q1=c.lvl==='deb'?{F:'fartlek',C:'seuil',S:'spec',A:'rappel'}[b]:b==='F'?'vmac':b==='C'?(idx%2?'seuil':'vmal'):b==='S'?'spec':'rappel';
- const q2=b==='S'?'seuil':b==='A'?'ef':'fartlek';
- const efd=Math.max(25,Math.round(({F:45,C:50,S:50,A:35}[b])*k/5)*5),lgd=Math.max(40,Math.round(({F:75,C:95,S:110,A:60}[b])*k*(GLK[c.gt]||1)/5)*5);
+const basePlan=m=>{const c=C(),b=blockOf(m),idx=Math.max(0,Math.floor(dDiff(c.start,m)/7)),as=b!=='A'&&idx%4===3,nw=c.lvl==='deb'?idx:99,k=(as?.7:1)*(LVK[c.lvl]||1)*(DEBK[nw]||1);
+ const q1=c.lvl==='deb'?b==='A'?'rappel':nw<2?'ef':nw<4?'fartlek':{F:'fartlek',C:'seuil',S:'spec'}[b]:b==='F'?'vmac':b==='C'?(idx%2?'seuil':'vmal'):b==='S'?'spec':'rappel';
+ const q2=b==='A'||nw<4?'ef':b==='S'?'seuil':'fartlek';
+ const efd=Math.max(25,Math.round(({F:45,C:50,S:50,A:35}[b])*k/5)*5),lgd=Math.max(nw<3?35:40,Math.round(({F:75,C:95,S:110,A:60}[b])*k*(GLK[c.gt]||1)/5)*5);
  const L=c.days&&c.days.length?dayPlan(c.days,q1,q2):{3:[[1,q1],[3,'ef'],[6,'long']],4:[[1,q1],[3,'ef'],[5,'recup'],[6,'long']],5:[[0,'recup'],[1,q1],[2,'ef'],[4,q2],[6,'long']]}[c.rpw]||[];
  return{b,as,efd,lgd,L}};
 const QUAL=['vmac','vmal','seuil','spec','fartlek','rappel'],VOL=['ef','long','recup'];
@@ -1677,10 +1679,9 @@ const renderMe=(n,x,lo,hi)=>{const lv=`<div class="row2"><h2 id="pNm"></h2><span
  if(!S.uid||S.demo||!S.cfg){$('me').innerHTML=`<div class="card">${lv}<button class="b1" id="pNew" style="width:100%;margin-top:12px">Créer mon espace</button></div>`;$('pNm').textContent=S.demo?'Démo':'Mon espace';$('meAcc').innerHTML='';$('pNew').onclick=()=>$('realStart').onclick();return}
  $('me').innerHTML=`<div class="card">${lv}<p class="sub" style="margin:4px 0 0;font-size:13px">${esc(asLine())}</p></div>
  <div class="card"><h2>Ton plan</h2><ul class="xl" style="margin:6px 0 12px"><li><span>Objectif</span><b id="pGo"></b></li><li><span>VMA</span><b class="num">${f1(C().vma)} km/h</b></li><li><span>Jours d’entraînement</span><b>${(C().days||[]).map(d=>DAYS[d]).join(', ')||C().rpw+' / semaine'}</b></li></ul><div class="bt"><button class="b1" id="pEd">Modifier</button><button class="bg" id="pAdv">Réglages avancés</button></div></div>`;
- $('meAcc').innerHTML=`<div class="card"><h2>Ton compte</h2><p class="sub" style="overflow-wrap:anywhere">Connecté avec <b id="pEm"></b>. Ton espace est privé et te suit sur tous tes appareils.</p><div class="bt" style="justify-content:space-between"><button class="bg" id="pOut">Se déconnecter</button><button class="lnk" id="pDel">Supprimer mon compte</button></div></div>`;$('pEm').textContent=S.email||'';
+ $('meAcc').innerHTML=`<div class="card"><h2>Ton compte</h2><p class="sub" style="overflow-wrap:anywhere">Connecté avec <b id="pEm"></b>. Ton espace est privé et te suit sur tous tes appareils. <a href="../confidentialite.html" style="color:inherit">Confidentialité</a></p><div class="bt" style="justify-content:space-between"><button class="bg" id="pOut">Se déconnecter</button><button class="lnk" id="pDel">Supprimer mon compte</button></div></div>`;$('pEm').textContent=S.email||'';
  $('pOut').onclick=async()=>{close();await sync();await pushOff();await sb.auth.signOut()};
- $('pDel').onclick=()=>{modal(`<h3>Supprimer ton compte ?</h3><p>Ton profil, toutes tes séances et tes connexions Strava et Garmin seront effacés définitivement.</p><div class="rw"><button class="bg" id="dN">Annuler</button><button class="b1" id="dY">Supprimer définitivement</button></div>`);$('dN').onclick=close;
-  $('dY').onclick=async()=>{$('dY').disabled=true;try{if(gaOn)await gaCall('disconnect').catch(()=>{});await fnCall('delete_account');try{localStorage.removeItem('rq_'+S.uid)}catch(e){}close();await sb.auth.signOut();toast('Compte supprimé')}catch(e){$('dY').disabled=false;toast('Suppression impossible, réessaie')}}};
+ $('pDel').onclick=()=>{location.href='../?supprimer'};
  $('pNm').textContent=(S.me&&S.me.name)||VW.name||'Mon espace';$('pGo').textContent=C().goal+(C().noRace?'':' · '+pd(C().race).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'}));
  $('pAdv').onclick=()=>settings(false);$('pEd').onclick=()=>obOpen(true)};
 $('realStart').onclick=()=>{if(!S.uid){showAuth();authTab('up');return}obOpen(false)};
@@ -1746,7 +1747,7 @@ const obRender=()=>{const o=OB,s=o.step,nm=esc(o.name.trim()||'toi');let x='';
   ${o.gt==='none'?'<div class="tip">Cycle de 24 semaines pour gagner en endurance et en vitesse, sans pression de chrono.</div>':''}`;
  else if(s===4)x=`<h1>Quels jours peux-tu courir ?</h1><p class="lead">Pour ton profil, ${REC[o.lvl]||'3 jours'} par semaine, c’est l’idéal.</p>
   <div class="days">${DAYS.map((d,i)=>`<button data-d="${i}" aria-pressed="${o.days.includes(i)}">${d}</button>`).join('')}</div>
-  <div class="tip">${o.days.length<2?'Choisis au moins 2 jours.':o.days.length>6?'Garde au moins un jour de repos.':`${o.days.length} séances par semaine. La sortie longue tombera le ${DAYL[o.days.includes(6)?6:o.days.includes(5)?5:Math.max(...o.days)]}, la séance de qualité en début de semaine.`}</div>`;
+  <div class="tip">${o.days.length<2?'Choisis au moins 2 jours.':o.days.length>6?'Garde au moins un jour de repos.':`${o.days.length} séances par semaine. La sortie longue tombera le ${DAYL[o.days.includes(6)?6:o.days.includes(5)?5:Math.max(...o.days)]}, ${o.lvl==='deb'?'et tout reste facile les 2 premières semaines':'la séance de qualité en début de semaine'}.`}</div>`;
  else if(s===5){const v=obVma();x=`<h1>Ton allure de référence</h1><p class="lead">Elle sert à calculer tes zones. Choisis ce que tu connais.</p>
   ${pills([['chrono','J’ai un chrono récent','Le plus simple et le plus fiable'],['vma','Je connais ma VMA','Mesurée lors d’un test'],['pace','Je ne sais pas','On part de ton allure de footing']],'vm',1)}
   ${o.vm==='chrono'?`<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px"><label>Distance<select id="obCd">${[['5','5 km'],['10','10 km'],['21.1','Semi'],['42.2','Marathon']].map(([k,t])=>`<option value="${k}"${o.cd===k?' selected':''}>${t}</option>`).join('')}</select></label><label>Temps<input id="obCt" inputmode="numeric" placeholder="ex. 52:30" value="${esc(o.ct)}"></label></div>`:o.vm==='vma'?`<label>VMA (km/h)<input id="obV" type="number" inputmode="decimal" step="0.1" min="8" max="25" value="${o.vma}"></label>`:`<label>Allure d’un footing tranquille (min/km)<input id="obFp" inputmode="numeric" placeholder="ex. 6:15" value="${esc(o.fp)}"></label><div class="tip">On estimera ta VMA à partir de là. Un test VMA ou un chrono plus tard affinera tes zones.</div>`}
@@ -1903,18 +1904,16 @@ const authTab=m=>{aMode=m;const up=m==='up';$('aIn').classList.toggle('on',!up);
 const amsg=(t,k)=>{const e=$('aM');e.textContent=t;e.className='amsg'+(k?' '+k:'')};
 const showAuth=()=>{$('splash').hidden=true;$('auth').hidden=false;$('aG').hidden=!CFG.GOOGLE_LOGIN;if(!sb)amsg('Serveur non configuré : renseigne config.js (voir README). La démo reste disponible.','err')};
 $('aIn').onclick=()=>authTab('in');$('aUp').onclick=()=>authTab('up');
-const frErr=e=>{const m=(e&&e.message||'').toLowerCase();return m.includes('invalid login')?'E-mail ou mot de passe incorrect.':m.includes('already registered')?'Un compte existe déjà avec cet e-mail.':m.includes('not confirmed')?'Confirme d’abord ton adresse grâce à l’e-mail reçu.':m.includes('password')?'Mot de passe trop faible : 8 caractères minimum.':m.includes('rate')?'Trop de tentatives, réessaie dans une minute.':'Erreur : '+(e&&e.message||'réseau')};
+const frErr=e=>{const m=(e&&e.message||'').toLowerCase();return m.includes('invalid login')?'E-mail ou mot de passe incorrect.':m.includes('signups not allowed')?'Aucun compte avec cet e-mail : crée-le d’abord.':m.includes('not authorized')||m.includes('sending')?'L’e-mail n’a pas pu être envoyé. Réessaie plus tard.':m.includes('already registered')?'Un compte existe déjà avec cet e-mail.':m.includes('not confirmed')?'Confirme d’abord ton adresse grâce à l’e-mail reçu.':m.includes('password')?'Mot de passe trop faible : 8 caractères minimum.':m.includes('rate')?'Trop de tentatives, réessaie dans une minute.':'Erreur : '+(e&&e.message||'réseau')};
 $('aF').onsubmit=async e=>{e.preventDefault();if(!sb)return;const em=$('aE').value.trim(),pw=$('aP').value;if(!/^\S+@\S+\.\S+$/.test(em)){amsg('Adresse e-mail invalide.','err');return}if(pw.length<8){amsg('Mot de passe : 8 caractères minimum.','err');return}
- if(aMode==='up'&&!$('aC').checked){amsg('Accepte la politique de confidentialité pour continuer.','err');return}
+ if(aMode==='up'&&!$('aC').checked){amsg('Coche la case d’accord pour continuer.','err');return}
  $('aGo').disabled=true;amsg(aMode==='up'?'Création du compte…':'Connexion…');
  try{if(aMode==='up'){const{data,error}=await sb.auth.signUp({email:em,password:pw,options:{emailRedirectTo:APP_URL}});if(error)throw error;if(!data.session)amsg('Compte créé ! Clique sur le lien reçu par e-mail pour l’activer.','ok')}
   else{const{error}=await sb.auth.signInWithPassword({email:em,password:pw});if(error)throw error}}catch(err){amsg(frErr(err),'err')}finally{$('aGo').disabled=false}};
-$('aMagic').onclick=async()=>{if(!sb)return;const em=$('aE').value.trim();if(!/^\S+@\S+\.\S+$/.test(em)){amsg('Entre ton e-mail puis demande le lien.','err');return}const{error}=await sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:APP_URL}});amsg(error?frErr(error):'Lien envoyé : ouvre ta boîte mail.',error?'err':'ok')};
+$('aMagic').onclick=async()=>{if(!sb)return;const em=$('aE').value.trim();if(!/^\S+@\S+\.\S+$/.test(em)){amsg('Entre ton e-mail puis demande le lien.','err');return}const{error}=await sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:APP_URL,shouldCreateUser:false}});amsg(error?frErr(error):'Lien envoyé : ouvre ta boîte mail.',error?'err':'ok')};
 $('aForgot').onclick=async()=>{if(!sb)return;const em=$('aE').value.trim();if(!/^\S+@\S+\.\S+$/.test(em)){amsg('Entre ton e-mail pour recevoir le lien de réinitialisation.','err');return}const{error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:APP_URL});amsg(error?frErr(error):'E-mail de réinitialisation envoyé.',error?'err':'ok')};
 $('aGoogle').onclick=()=>sb&&sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:APP_URL}});
 $('aDemo').onclick=()=>{S=demo();$('auth').hidden=true;render();toast('Démo : rien n’est enregistré. « Créer mon espace » quand tu veux.')};
-const PRIV=`<h3>Confidentialité</h3><p>AS Run enregistre ton e-mail, ton profil d’entraînement (prénom, niveau, objectif, VMA, jours) et tes séances (date, durée, distance, effort ressenti, ce que tes capteurs mesurent pendant la course ou ce que contient le fichier de ta montre : cardio, allure, cadence, dénivelé, technique de course et, si tu utilises le suivi GPS, une trace simplifiée).</p><p>Ces données servent uniquement à faire fonctionner ton plan. Elles ne sont ni vendues ni partagées. Si tu connectes Strava ou Garmin Connect, AS Run lit tes activités de course et peut y envoyer tes séances ou tes traces à ta demande ; tu peux te déconnecter à tout moment, ce qui retire aussi l’autorisation chez Garmin.</p><p>Tu peux supprimer ton compte et toutes tes données depuis ton profil.</p><div class="rw"><button class="b1" id="ok">Compris</button></div>`;
-$('aPriv').onclick=()=>{modal(PRIV);$('ok').onclick=close};
 const newPwd=()=>{modal(`<h3>Nouveau mot de passe</h3><form id="np"><div class="fl"><label class="w">Mot de passe (8 caractères min.)<input id="npw" type="password" minlength="8" autocomplete="new-password" required></label></div><div class="rw"><button class="b1">Enregistrer</button></div></form>`);
  $('np').onsubmit=async e=>{e.preventDefault();const{error}=await sb.auth.updateUser({password:$('npw').value});if(error)toast(frErr(error));else{close();toast('Mot de passe mis à jour')}}};
 

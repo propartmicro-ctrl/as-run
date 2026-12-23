@@ -601,7 +601,7 @@ return{buildPlan,PH,DIST};})();
  <div id="prog"></div>
 </section>
 <section class="view" id="v-log">
- <div class="tabs" id="lTabs"><button data-lt="fo" class="on">Forme</button><button data-lt="jo">Journal</button><button data-lt="lg">Ligue</button><button data-lt="co">Collection</button></div>
+ <div class="tabs" id="lTabs"><button data-lt="fo" class="on">Forme</button><button data-lt="jo">Journal</button><button data-lt="lg">Groupe</button><button data-lt="co">Collection</button></div>
  <div data-lp="fo">
   <div class="card"><div class="row2"><h2>Forme</h2><span id="acwrL"></span></div>
    <div class="big num" id="acwr" style="margin-top:6px">—</div>
@@ -2011,90 +2011,30 @@ const notifModal=()=>{if(!S.uid||S.demo){showAuth();return}
  if($('nT'))$('nT').onclick=async()=>{$('nT').disabled=true;try{const{data,error}=await sb.functions.invoke('notify',{body:{action:'test'}});if(error){let c='network';try{c=(await error.context.json()).error||c}catch(x){}throw{code:c}}if(!data||!data.sent)throw{code:'send'};toast('Notification envoyée')}catch(e){err(e)}finally{$('nT').disabled=false}};
  $('nOk').onclick=async()=>{$('nOk').disabled=true;try{if(!pushHere)await pushOn();S.notif={on:true,h:+$('nH').value,day:$('nD').checked,miss:$('nM').checked,week:$('nW').checked};save();close();toast(live?'Rappels enregistrés':`Rappels activés : ${S.notif.h} h`)}catch(e){err(e);$('nOk').disabled=false}}};
 
-/* ---------- ligues entre amis ---------- */
-let LG={list:[],cur:null,members:[],stats:{},cheers:[],msg:'',pending:null};
-try{const c=new URLSearchParams(location.search).get('ligue');if(c){localStorage.setItem('rq_lg',c.toUpperCase().slice(0,8));history.replaceState(null,'',location.pathname)}LG.pending=localStorage.getItem('rq_lg')}catch(e){}
+/* ---------- groupes : résumé ici, tout le reste sur le portail (../?groupes), commun à toutes les applis ---------- */
+let LG={list:[],cur:null,det:{},defis:[],msg:''};
+/* anciens liens d'invitation ?ligue=CODE */
+try{const c=(new URLSearchParams(location.search).get('ligue')||'').toUpperCase(),o=localStorage.getItem('rq_lg');if(/^[A-Z0-9]{4,8}$/.test(c))location.replace('../?groupe='+c);else if(o){localStorage.removeItem('rq_lg');if(/^[A-Z0-9]{4,8}$/.test(o))localStorage.setItem('asc_inv','groupe:'+o)}}catch(e){}
 const lgStats=()=>{const m=monday(today()),st=S.cfg?monday(C().start):m,ws=[];
  for(let i=4;i>=0;i--){const mm=addD(m,-7*i);if(mm<st)continue;const w=weekState(mm),sk=((S.wk&&S.wk[mm])||[]).filter(o=>o.skip).length;ws.push({m:mm,p:w.items.length+sk,d:w.done})}
  const lim=addD(today(),-7),feed=S.social&&S.social.feed===false?[]:S.runs.filter(r=>r.date>=lim&&r.date<=today()).sort((a,b)=>(b.date+(b.time||'')).localeCompare(a.date+(a.time||''))).slice(0,6).map(r=>({k:r.id,date:r.date,n:(T[r.t]||T.libre).n,min:r.min}));
  return{name:((S.me&&S.me.name)||'Coureur').slice(0,30),lvl:lvOf(asTot()),streak:streak(),ws,feed}};
-const lgErr=e=>{const m=String((e&&(e.message||e.code))||'');return /not_found/.test(m)?'Code inconnu : vérifie les 6 caractères.':/full/.test(m)?'Cette ligue est complète (20 membres).':/too_many/.test(m)?'Tu es déjà dans 5 ligues : quittes-en une d’abord.':'Échec, vérifie ta connexion et réessaie.'};
-const lgLoad=async()=>{if(!sb||!S.uid||S.demo){renderLg();return}
- try{const{data:mem,error}=await sb.from('league_members').select('league_id').eq('user_id',S.uid);if(error)throw error;const ids=(mem||[]).map(x=>x.league_id);
-  if(!ids.length){LG.list=[];LG.cur=null;LG.msg='';renderLg();return}
-  const{data:ls,error:e2}=await sb.from('leagues').select('id,name,code,season_start').in('id',ids);if(e2)throw e2;
-  LG.list=(ls||[]).sort((a,b)=>a.name.localeCompare(b.name,'fr'));let keep=null;try{keep=localStorage.getItem('rq_lgcur')}catch(e){}
-  if(!LG.list.some(l=>l.id===LG.cur))LG.cur=(LG.list.find(l=>l.id===keep)||LG.list[0]).id;LG.msg='';await lgLoadCur();sync()}
- catch(e){LG.msg='Ligues indisponibles pour le moment.';renderLg()}};
-const lgLoadCur=async()=>{const id=LG.cur;if(!id)return;
- const{data:mb,error}=await sb.from('league_members').select('user_id,display_name').eq('league_id',id);if(error)throw error;const uids=(mb||[]).map(x=>x.user_id);
- const[a,b]=await Promise.all([sb.from('league_stats').select('user_id,data').in('user_id',uids),sb.from('cheers').select('run_key,from_user,to_user').eq('league_id',id)]);
- if(id!==LG.cur)return;LG.members=mb||[];LG.stats=Object.fromEntries((a.data||[]).map(x=>[x.user_id,x.data]));LG.cheers=b.data||[];renderLg()};
-const lgRows=m=>LG.members.map(u=>{const d=u.user_id===S.uid?lgStats():LG.stats[u.user_id]||{},w=(d.ws||[]).find(x=>x.m===m);
- return{id:u.user_id,me:u.user_id===S.uid,name:d.name||u.display_name||'Coureur',lvl:d.lvl||1,streak:d.streak||0,p:w?w.p:0,d:w?w.d:0,sc:w&&w.p?Math.min(1,w.d/w.p):null}})
- .sort((x,y)=>(y.sc??-1)-(x.sc??-1)||y.streak-x.streak||x.name.localeCompare(y.name,'fr'));
-const lgSeason=l=>{const m=monday(today()),s0=monday(l.season_start||m),idx=Math.max(0,Math.floor(dDiff(s0,m)/28)),ss=addD(s0,idx*28),wk=[0,7,14,21].map(o=>addD(ss,o));let goal=0,done=0;
- LG.members.forEach(u=>{const d=u.user_id===S.uid?lgStats():LG.stats[u.user_id]||{},ws=d.ws||[],cur=ws.find(x=>x.m===m);wk.forEach(x=>{const w=ws.find(y=>y.m===x);if(w){goal+=w.p;done+=w.d}else if(x>m&&cur)goal+=cur.p})});
- return{n:idx+1,wi:Math.floor(dDiff(ss,m)/7)+1,end:addD(ss,27),goal:Math.ceil(goal*.8),done}};
-const WD=['dim.','lun.','mar.','mer.','jeu.','ven.','sam.'];
-const ago=d=>{const g=dDiff(d,today());return g===0?'aujourd’hui':g===1?'hier':g<7?WD[pd(d).getDay()]:pd(d).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})};
-const renderLg=()=>{const e=$('lg');if(!e)return;
- if(!sb||!S.uid||S.demo){e.innerHTML=`<h2>Ligues entre amis</h2><p class="sub" style="margin:0">Avec un compte AS Run, cours avec tes amis : classement chaque semaine au respect de son propre plan.</p>`;return}
- if(LG.pending&&S.cfg&&$('ov').hidden&&$('ob').hidden){const c=LG.pending;LG.pending=null;try{localStorage.removeItem('rq_lg')}catch(x){}setTimeout(()=>lgJoin(c),300)}
- const L=LG.list.find(l=>l.id===LG.cur);
- if(!L){e.innerHTML=`<h2>Ligues entre amis</h2><p class="sub">Un classement chaque semaine au <b>respect de son propre plan</b> : un débutant à 3 séances peut battre un marathonien. Plus un objectif d’équipe sur 4 semaines.</p>${LG.msg?`<p class="why">${esc(LG.msg)}</p>`:''}
-  <div class="lgf"><button class="b1" id="lgNew">Créer une ligue</button><button class="bg" id="lgJ">J’ai un code</button></div>`;$('lgNew').onclick=lgCreate;$('lgJ').onclick=()=>lgJoin('');return}
- const m=monday(today()),rows=lgRows(m),prev=lgRows(addD(m,-7)).filter(r=>r.sc>0),top=prev.length?prev[0].sc:0,champs=prev.filter(r=>r.sc===top).map(r=>r.id),se=lgSeason(L);
- const pct=x=>x===null?'—':Math.round(x*100)+' %';let rank=0,last=null;
- const tbl=rows.map((r,i)=>{if(r.sc!==last){rank=i+1;last=r.sc}return `<div class="lr${r.me?' me':''}"><span class="rk">${r.sc===null?'·':rank}</span><span class="nm">${esc(r.name)}${r.me?' (toi)':''}<small>Niv. ${r.lvl} · série ${r.streak} sem.</small></span><span class="sc">${pct(r.sc)}<small>${r.p?`${r.d} / ${r.p} séances`:'pas encore de plan'}</small></span><div class="lb"><i style="width:${(r.sc||0)*100}%"></i></div></div>`}).join('');
- const nm=Object.fromEntries(rows.map(r=>[r.id,r.name]));
- const feed=LG.members.flatMap(u=>{const d=u.user_id===S.uid?lgStats():LG.stats[u.user_id]||{};return(d.feed||[]).map(f=>({...f,u:u.user_id}))}).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,12);
- const fh=feed.map(f=>{const key=f.u+':'+f.k,cs=LG.cheers.filter(c=>c.run_key===key),mine=cs.some(c=>c.from_user===S.uid),me=f.u===S.uid;
-  return `<div class="fd"><span><b>${esc(me?'Toi':nm[f.u]||'')}</b> · ${esc(f.n)}${f.min?` · ${f.min} min`:''}<br><small>${ago(f.date)}</small></span><button class="clap${mine?' on':''}" data-k="${esc(key)}" data-u="${esc(f.u)}"${me?' disabled':''} aria-label="Applaudir">Bravo${cs.length?' · '+cs.length:''}</button></div>`}).join('');
- const sp=se.goal?Math.min(1,se.done/se.goal):0;
- e.innerHTML=`<div class="lgh"><h2>${esc(L.name)}</h2><span class="sub" style="margin:0">${LG.members.length} membre${LG.members.length>1?'s':''}</span></div>
+const lgLoad=async()=>{if(!sb||!S.uid||S.demo){renderLg();return}const uid=S.uid;
+ try{const{data,error}=await sb.rpc('groupes_etat');if(error)throw error;if(S.uid!==uid)return;LG.list=data.groupes;LG.defis=data.defis.filter(d=>d.etat!=='libre'&&d.end>=today());let keep=null;try{keep=localStorage.getItem('rq_lgcur')}catch(e){}
+  LG.cur=LG.list.length?(LG.list.find(l=>l.id===keep)||LG.list[0]).id:null;LG.msg='';await lgLoadCur();sync()}
+ catch(e){LG.msg='Groupes indisponibles pour le moment.';renderLg()}};
+const lgLoadCur=async()=>{const id=LG.cur;if(id){const{data,error}=await sb.rpc('groupe_detail',{p_id:id});if(error)throw error;LG.det[id]=data}renderLg()};
+const renderLg=()=>{const e=$('lg');if(!e)return;const go=t=>`<button class="b1" onclick="location.href='../?groupes'" style="width:100%;margin-top:12px">${t}</button>`;
+ if(!sb||!S.uid||S.demo){e.innerHTML='<h2>Groupes et défis</h2><p class="sub" style="margin:0">Avec un compte, entraîne-toi avec tes amis : un classement chaque semaine au respect de son propre plan, et des défis à deux ou à plusieurs.</p>';return}
+ const L=LG.list.find(l=>l.id===LG.cur),d=LG.det[LG.cur],inv=LG.defis.filter(x=>x.etat==='invite').length,n=LG.defis.length-inv;
+ const df=inv?`<p class="why">${inv>1?inv+' duels attendent':'Un duel attend'} ta réponse.</p>`:n?`<p class="sub" style="margin:10px 0 0">${n} défi${n>1?'s':''} en cours : ${LG.defis.filter(x=>x.etat==='ok').map(x=>esc(x.name)).join(', ')}.</p>`:'';
+ if(!L){e.innerHTML=`<h2>Groupes et défis</h2><p class="sub">Entraîne-toi avec tes amis : un classement chaque semaine au <b>respect de son propre plan</b>, tous sports confondus, et des défis à deux ou à plusieurs.</p>${LG.msg?`<p class="why">${esc(LG.msg)}</p>`:''}${df}${go(LG.defis.length?'Voir mes défis':'Commencer')}`;return}
+ let rank=0,last;const tbl=((d&&d.membres)||[]).map((r,i)=>{if(r.sc!==last){rank=i+1;last=r.sc}return `<div class="lr${r.me?' me':''}"><span class="rk">${r.sc==null?'·':rank}</span><span class="nm">${esc(r.nom)}${r.me?' (toi)':''}<small>Niv. ${r.niv} · série ${r.serie} sem.</small></span><span class="sc">${r.sc==null?'—':Math.round(r.sc*100)+' %'}<small>${r.p?`${r.d} / ${r.p} séances`:'rien de prévu'}</small></span><div class="lb"><i style="width:${(r.sc||0)*100}%"></i></div></div>`}).join('');
+ e.innerHTML=`<div class="lgh"><h2>${esc(L.name)}</h2><span class="sub" style="margin:0">${L.n} membre${L.n>1?'s':''}</span></div>
  ${LG.list.length>1?`<div class="lgt">${LG.list.map(l=>`<button data-l="${l.id}" class="${l.id===L.id?'on':''}">${esc(l.name)}</button>`).join('')}</div>`:''}
- <p class="sub">Classement de la semaine : part des séances de son propre plan.</p>
- <div>${tbl}</div>
- ${champs.length?`<p class="champ">En tête la semaine dernière : ${champs.map(id=>esc(nm[id]||'')).join(', ')} (${Math.round(top*100)} %)</p>`:''}
- <div class="lbox"><h3>Saison ${se.n} en équipe · semaine ${se.wi} / 4</h3><p class="sub" style="margin:0">${se.goal?(se.done>=se.goal?`Objectif atteint : ${se.done} séances. Bravo l’équipe !`:`${se.done} / ${se.goal} séances ensemble (80 % des plans de tous) d’ici le ${pd(se.end).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})}.`):'L’objectif apparaît dès que les membres ont un plan.'}</p><div class="lb"><i style="width:${sp*100}%"></i></div></div>
- <div class="lbox"><h3>Fil de la ligue</h3>${fh||'<p class="sub" style="margin:0">Les séances terminées apparaîtront ici.</p>'}</div>
- ${LG.members.length<2?'<p class="why">Ta ligue t’attend : invite tes amis avec le lien ci-dessous.</p>':''}
- <div class="lgf"><button class="b1" id="lgInv">Inviter des amis</button><button class="bg" id="lgMore">Plus…</button></div>`;
- e.querySelectorAll('.lgt button').forEach(b=>b.onclick=async()=>{LG.cur=b.dataset.l;try{localStorage.setItem('rq_lgcur',LG.cur)}catch(x){}LG.members=[];LG.stats={};LG.cheers=[];renderLg();try{await lgLoadCur()}catch(x){}});
- e.querySelectorAll('.clap:not([disabled])').forEach(b=>b.onclick=()=>lgClap(b.dataset.k,b.dataset.u));
- $('lgInv').onclick=()=>lgInvite(L);$('lgMore').onclick=()=>lgMenu(L)};
-const lgClap=async(k,u)=>{const id=LG.cur,mine=LG.cheers.find(c=>c.run_key===k&&c.from_user===S.uid);
- if(mine)LG.cheers=LG.cheers.filter(c=>c!==mine);else LG.cheers.push({run_key:k,from_user:S.uid,to_user:u});renderLg();
- try{const r=mine?await sb.from('cheers').delete().eq('league_id',id).eq('run_key',k).eq('from_user',S.uid):await sb.from('cheers').upsert({league_id:id,run_key:k,from_user:S.uid,to_user:u});if(r.error)throw r.error}catch(e){toast('Bravo non envoyé, réessaie');lgLoadCur().catch(()=>{})}};
-const lgInvite=L=>{const url=APP_URL+'?ligue='+L.code,txt=`Rejoins ma ligue « ${L.name} » sur AS Run : on court chacun à son niveau, et on se classe au respect de son plan.`;
- modal(`<h3>Inviter des amis</h3><p class="sub">Envoie ce lien. Tes amis créent leur compte, puis rejoignent la ligue en un geste. Ils peuvent aussi saisir le code.</p><div class="code num">${esc(L.code)}</div>
- <div class="rw"><button class="bg" id="iC">Fermer</button><button class="bg" id="iCp">Copier le lien</button>${navigator.share?'<button class="b1" id="iS">Partager</button>':''}</div>`);
- $('iC').onclick=close;$('iCp').onclick=async()=>{try{await navigator.clipboard.writeText(txt+' '+url);toast('Lien copié')}catch(e){prompt('Copie ce lien :',url)}};
- if($('iS'))$('iS').onclick=()=>navigator.share({title:'AS Run',text:txt,url}).catch(()=>{})};
-const lgMenu=L=>{const f=!(S.social&&S.social.feed===false);
- modal(`<h3>${esc(L.name)}</h3><p class="sub">Ce que voient les membres de tes ligues : ton prénom, ton niveau, ta série, tes séances faites / prévues par semaine${f?', et le type et la durée de tes séances terminées':''}. Jamais tes allures, distances ni tracés.</p>
- <label class="ck"><input type="checkbox" id="mF"${f?' checked':''}><span><b>Montrer mes séances dans le fil</b><br><small>Sinon, seul ton classement est visible.</small></span></label>
- <div class="rw" style="justify-content:space-between"><button class="lnk" id="mQ">Quitter la ligue</button><span style="display:flex;gap:10px;flex-wrap:wrap"><button class="bg" id="mN">Nouvelle ligue</button><button class="bg" id="mJ">J’ai un code</button></span></div>
- <div class="rw"><button class="b1" id="mOk">OK</button></div>`);
- $('mOk').onclick=()=>{const v=$('mF').checked;if(v!==f){S.social=Object.assign({},S.social||{},{feed:v});save()}close();renderLg()};
- $('mN').onclick=lgCreate;$('mJ').onclick=()=>lgJoin('');
- $('mQ').onclick=()=>{modal(`<h3>Quitter « ${esc(L.name)} » ?</h3><p>Tu disparais du classement et du fil. Tu pourras revenir avec le code.</p><div class="rw"><button class="bg" id="qN">Annuler</button><button class="b1" id="qY">Quitter</button></div>`);$('qN').onclick=close;
-  $('qY').onclick=async()=>{$('qY').disabled=true;try{const{error}=await sb.rpc('leave_league',{p_id:L.id});if(error)throw error;LG.cur=null;close();toast('Ligue quittée');await lgLoad();if(!LG.list.length){await sb.from('league_stats').delete().eq('user_id',S.uid);lastStats=''}}catch(e){$('qY').disabled=false;toast(lgErr(e))}}}};
-const lgCreate=()=>{modal(`<h3>Créer une ligue</h3><p class="sub">Jusqu’à 20 membres. Tu recevras un lien d’invitation.</p><form id="cF"><div class="fl"><label>Nom de la ligue<input id="cN" maxlength="40" minlength="2" required placeholder="ex. Les Foulées du mercredi"></label></div><p class="why" id="cE" hidden></p>
- <div class="rw"><button type="button" class="bg" id="cX">Annuler</button><button class="b1" type="submit" id="cOk">Créer</button></div></form>`);$('cX').onclick=close;$('cN').focus();
- $('cF').onsubmit=async ev=>{ev.preventDefault();$('cOk').disabled=true;try{const{data,error}=await sb.rpc('create_league',{p_name:$('cN').value.trim(),p_display:(S.me&&S.me.name)||''});if(error)throw error;LG.cur=data.id;try{localStorage.setItem('rq_lgcur',data.id)}catch(x){}close();await lgLoad();const L=LG.list.find(l=>l.id===data.id);if(L)lgInvite(L)}catch(e){$('cE').textContent=lgErr(e);$('cE').hidden=false;$('cOk').disabled=false}}};
-const lgJoin=async code=>{const ask=c=>{modal(`<h3>Rejoindre une ligue</h3><form id="jF"><div class="fl"><label>Code d’invitation<input id="jC" maxlength="8" required autocapitalize="characters" autocomplete="off" value="${esc(c||'')}" placeholder="ex. QN637T" style="text-transform:uppercase;letter-spacing:3px"></label></div><p class="why" id="jE" hidden></p>
-  <div class="rw"><button type="button" class="bg" id="jX">Annuler</button><button class="b1" type="submit" id="jOk">Continuer</button></div></form>`);$('jX').onclick=close;
-  $('jF').onsubmit=async ev=>{ev.preventDefault();$('jOk').disabled=true;await go($('jC').value.trim().toUpperCase(),m=>{$('jE').textContent=m;$('jE').hidden=false;$('jOk').disabled=false})}};
- const go=async(c,fail)=>{try{const{data:pv,error}=await sb.rpc('league_preview',{p_code:c});if(error)throw error;if(!pv)throw{message:'not_found'};
-   if(pv.joined){close();await lgLoad();toast('Tu es déjà dans « '+pv.name+' »');return}
-   modal(`<h3>Rejoindre « ${esc(pv.name)} » ?</h3><p class="sub">${pv.members} membre${pv.members>1?'s':''}. Le classement se fait au respect du plan de chacun.</p><p class="why">Les membres verront ton prénom, ton niveau, ta série et tes séances faites / prévues. Jamais tes allures, distances ni tracés.</p>
-   <div class="rw"><button class="bg" id="yN">Annuler</button><button class="b1" id="yY">Rejoindre</button></div>`);$('yN').onclick=close;
-   $('yY').onclick=async()=>{$('yY').disabled=true;try{const{data,error}=await sb.rpc('join_league',{p_code:c,p_display:(S.me&&S.me.name)||''});if(error)throw error;LG.cur=data.id;try{localStorage.setItem('rq_lgcur',data.id)}catch(x){}close();await lgLoad();toast('Bienvenue dans « '+pv.name+' »');goTo('log','lg')}catch(e){$('yY').disabled=false;toast(lgErr(e))}}}
-  catch(e){if(fail)fail(lgErr(e));else{ask(c);$('jE').textContent=lgErr(e);$('jE').hidden=false}}};
- if(code)go(code,null);else ask('')};
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S&&S.uid&&LG.cur)lgLoadCur().catch(()=>{})});
+ <p class="sub">Classement de la semaine : part des séances de son propre plan.</p><div>${tbl}</div>${LG.msg?`<p class="why">${esc(LG.msg)}</p>`:''}${df}${go('Fil, bravos, défis et invitations')}`;
+ e.querySelectorAll('.lgt button').forEach(b=>b.onclick=async()=>{LG.cur=b.dataset.l;try{localStorage.setItem('rq_lgcur',LG.cur)}catch(x){}renderLg();try{await lgLoadCur()}catch(x){}})};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S&&S.uid)lgLoad()});
 
 /* ---------- installation sur le téléphone ---------- */
 const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;

@@ -570,12 +570,14 @@ return{buildPlan,PH,DIST};})();
  <img class="asic" src="icon-192.png" alt="" width="32" height="32">
  <div class="appn"><b>AS Run</b><span id="sync">Course à pied</span></div>
  <button class="hbtn" data-con aria-label="Connexions" title="Connexions"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 7H7a5 5 0 0 0 0 10h2M15 7h2a5 5 0 0 1 0 10h-2M8 12h8"/></svg><i id="conDot" hidden></i></button>
+ <button type="button" class="avb" data-avis aria-label="Donner mon avis"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg>Avis</button>
  <a class="pill" href="../" id="pill"><span id="ring"></span><b id="lvn">Niv. 1</b></a>
 </div></header>
 <main class="wrap">
 <section class="view on" id="v-home">
  <div class="banner" id="demo" hidden><span>Tu explores une démo : 6 semaines d’entraînement simulées.</span><button id="realStart">Créer mon espace</button></div>
  <div class="banner" id="pend" hidden></div>
+ <div class="banner" id="fiH" hidden><span>Tu cours avec une montre ? Importe tes courses depuis ses fichiers.</span><span style="display:flex;flex:none"><button id="fiHi">Importer</button><button id="fiHx" aria-label="Ne plus afficher" style="width:44px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></span></div>
  <div class="card" id="mission"></div>
  <div class="card vsug" id="vsug" hidden></div>
  <div id="tro" hidden></div>
@@ -609,13 +611,13 @@ return{buildPlan,PH,DIST};})();
    <p class="sub" style="margin:8px 0 0;font-size:13px">Charge des 7 derniers jours comparée à ta moyenne sur 28 jours (minutes × effort ressenti).</p></div>
   <div class="card"><h2>Qualités</h2><p class="sub">Chaque type de séance fait progresser la sienne.</p><div id="attrs"></div></div>
  </div>
- <div data-lp="jo" hidden><div class="card"><div class="row2" style="align-items:center"><h2>Journal</h2><button class="bg" id="addRun">Saisir une sortie</button></div><p class="sub" id="tot"></p><ul class="hist" id="log"></ul></div></div>
+ <div data-lp="jo" hidden><div class="card"><div class="row2" style="align-items:center"><h2>Journal</h2><button class="bg" id="addRun">Saisir une sortie</button></div><button class="bg" id="fiJ" style="width:100%;margin:10px 0 4px">Importer les fichiers de ma montre</button><p class="sub" id="tot"></p><ul class="hist" id="log"></ul></div></div>
  <div data-lp="lg" hidden><div class="card" id="lg"></div></div>
  <div data-lp="co" hidden><div class="card" id="ach"></div></div>
 </section>
 <section class="view" id="v-me">
  <div id="me"></div>
- <div class="card"><button class="mrow" data-con><span class="sic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 7H7a5 5 0 0 0 0 10h2M15 7h2a5 5 0 0 1 0 10h-2M8 12h8"/></svg></span><span class="m"><b>Connexions</b><small id="conS">Strava, Garmin, GPS, ceinture cardio, montre</small></span><span class="chv"></span></button></div>
+ <div class="card"><button class="mrow" data-con><span class="sic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 7H7a5 5 0 0 0 0 10h2M15 7h2a5 5 0 0 1 0 10h-2M8 12h8"/></svg></span><span class="m"><b>Connexions</b><small id="conS">Fichiers de ta montre, GPS, ceinture cardio</small></span><span class="chv"></span></button></div>
  <div class="card"><h2>Rappels</h2><p class="sub" style="margin-bottom:6px">Le jour de ta séance, une relance si tu en manques une, et ton bilan chaque dimanche soir.</p><div class="row2" style="align-items:center"><small id="nStat">Désactivés</small><div class="bt" id="nBtn"></div></div></div>
  <div id="meAcc"></div>
 </section>
@@ -630,12 +632,12 @@ return{buildPlan,PH,DIST};})();
 <div class="ov" id="con" hidden><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="conT">
  <div class="row2" style="align-items:center"><h3 id="conT">Connexions</h3><button class="xcl" id="conX" aria-label="Fermer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
  <p class="sub">Tout est facultatif. Touche une ligne pour la régler.</p>
- <details class="con" name="con"><summary class="mrow"><span class="sic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 14 5-10 5 10M12 14l3.5 6L19 14"/></svg></span><span class="m"><b>Strava</b><small id="sStat">Non connecté</small></span><span class="chv"></span></summary>
-  <div class="bd"><p class="sub">Importe tes courses enregistrées sur Strava, avec le type de séance reconnu automatiquement.</p><div class="bt" id="sBtn"></div></div></details>
- <details class="con" name="con"><summary class="mrow"><span class="sic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M9 6.5 9.6 3h4.8l.6 3.5M9 17.5l.6 3.5h4.8l.6-3.5M12 9.5V12l1.8 1"/></svg></span><span class="m"><b>Garmin Connect</b><small id="gaStat">Non connecté</small></span><span class="chv"></span></summary>
-  <div class="bd"><p class="sub">Tes séances arrivent dans le calendrier Garmin puis sur ta montre, avec l’allure cible de chaque bloc. Tes courses reviennent ici automatiquement.</p><div class="bt" id="gaBtn"></div></div></details>
- <details class="con" name="con"><summary class="mrow"><span class="sic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.500 10.500 12 15l4.500-4.500M4 20h16"/></svg></span><span class="m"><b>Fichiers de ta montre</b><small>Sans compte à connecter</small></span><span class="chv"></span></summary>
+ <details class="con" name="con" open><summary class="mrow"><span class="sic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.500 10.500 12 15l4.500-4.500M4 20h16"/></svg></span><span class="m"><b>Fichiers de ta montre</b><small>Garmin, Coros, Suunto, Polar, Strava…</small></span><span class="chv"></span></summary>
   <div class="bd"><p class="sub">Importe tes courses, sorties vélo et natation exportées de Strava, Garmin Connect, Coros, Suunto ou Polar, ou copiées depuis ta montre : fichiers .fit, .gpx, .tcx ou .zip.</p><div class="bt"><button class="b1" id="fiBtn">Importer des fichiers</button><button class="lnk" id="fiHow">Comment exporter ?</button><input type="file" id="fiIn" multiple hidden></div></div></details>
+ <details class="con" name="con" id="conSt" hidden><summary class="mrow"><span class="sic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 14 5-10 5 10M12 14l3.5 6L19 14"/></svg></span><span class="m"><b>Strava</b><small id="sStat">Non connecté</small></span><span class="chv"></span></summary>
+  <div class="bd"><p class="sub">Importe tes courses enregistrées sur Strava, avec le type de séance reconnu automatiquement.</p><div class="bt" id="sBtn"></div></div></details>
+ <details class="con" name="con" id="conGa" hidden><summary class="mrow"><span class="sic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M9 6.5 9.6 3h4.8l.6 3.5M9 17.5l.6 3.5h4.8l.6-3.5M12 9.5V12l1.8 1"/></svg></span><span class="m"><b>Garmin Connect</b><small id="gaStat">Non connecté</small></span><span class="chv"></span></summary>
+  <div class="bd"><p class="sub">Tes séances arrivent dans le calendrier Garmin puis sur ta montre, avec l’allure cible de chaque bloc. Tes courses reviennent ici automatiquement.</p><div class="bt" id="gaBtn"></div></div></details>
  <details class="con" name="con"><summary class="mrow"><span class="sic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6 7-11.500a7 7 0 0 0-14 0C5 15 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></svg></span><span class="m"><b>GPS du téléphone</b><small>Intégré à l’appli</small></span><span class="chv"></span></summary>
   <div class="bd"><p class="sub">Course enregistrée par ton téléphone, avec alarmes vocales et vibrations quand tu sors de ta zone d’allure.</p><div class="bt"><button class="b1" id="gBtn">Course libre avec GPS</button></div></div></details>
  <div class="con hr"><span class="sic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20S4 15 4 9.500A4.300 4.300 0 0 1 12 7a4.300 4.300 0 0 1 8 2.500C20 15 12 20 12 20z"/></svg></span><div id="hrHome"></div></div>
@@ -645,7 +647,7 @@ return{buildPlan,PH,DIST};})();
 <div class="toast" id="toast" role="status" hidden></div>
 
 <div class="au" id="auth" hidden>
- <div class="hdr"><div class="wrap bar1"><img class="asic" src="icon-192.png" alt="" width="32" height="32"><div class="appn"><b>AS Run</b><span>Course à pied</span></div></div></div>
+ <div class="hdr"><div class="wrap bar1"><img class="asic" src="icon-192.png" alt="" width="32" height="32"><div class="appn"><b>AS Run</b><span>Course à pied</span></div><button type="button" class="avb" data-avis aria-label="Donner mon avis"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg>Avis</button></div></div>
  <form class="obin" id="aF" novalidate>
   <h1 id="aT">Content de te revoir</h1><p class="lead" id="aL">Connecte-toi pour retrouver ton plan, tes séances et ta progression.</p>
   <div class="tabs"><button type="button" id="aIn" class="on" aria-pressed="true">Connexion</button><button type="button" id="aUp" aria-pressed="false">Créer un compte</button></div>
@@ -774,7 +776,7 @@ return{buildPlan,PH,DIST};})();
 </div>
 <div class="splash" id="splash" hidden><div><img src="icon-192.png" alt=""><div class="c" style="font-size:26px">AS Run</div><div style="color:#c4c8d2">Ouverture de ton espace…</div></div></div>
 <div class="ob" id="ob" hidden role="dialog" aria-modal="true" aria-label="Création de ton espace">
- <div class="hdr"><div class="wrap"><div class="bar1"><img class="asic" src="icon-192.png" alt="" width="32" height="32"><div class="appn"><b>AS Run</b><span>Création de ton espace</span></div><button class="hbtn" id="obX" aria-label="Fermer" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="obbar" id="obBar"></div></div></div>
+ <div class="hdr"><div class="wrap"><div class="bar1"><img class="asic" src="icon-192.png" alt="" width="32" height="32"><div class="appn"><b>AS Run</b><span>Création de ton espace</span></div><button type="button" class="avb" data-avis aria-label="Donner mon avis"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg>Avis</button><button class="hbtn" id="obX" aria-label="Fermer" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="obbar" id="obBar"></div></div></div>
  <div class="obin" id="obIn"></div>
 </div>
 
@@ -1173,6 +1175,7 @@ let S;
 const blank=()=>({v:2,demo:false,cfg:null,runs:[],voice:true,live:null,upd:0});
 const CFG=window.RQ_CONFIG||{};
 const sb=CFG.SUPABASE_URL&&!/VOTRE|YOUR/.test(CFG.SUPABASE_URL)&&window.supabase?window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'qdf-auth'}}):null;
+window.asSb=()=>sb; /* used by the feedback form */
 const APP_URL=location.origin+location.pathname;
 let synced=new Map(),lastStats='',lastProf='',syT=0,syBusy=false,syAgain=false;
 const profJson=()=>JSON.stringify({name:(S.me&&S.me.name)||'',cfg:S.cfg||null,prefs:{voice:S.voice!==false,ign:(S.strava&&S.strava.ign)||[],wk:S.wk||{},vmaAsk:S.vmaAsk||'',notif:S.notif||null,social:S.social||null,tro:S.tro||null,push:S.notif&&S.notif.on?pushSched():null}});
@@ -1599,8 +1602,8 @@ const weekFit=m0=>{const t=today(),tm=monday(t),pick=m=>{const w=m<=tm?weekState
 const fitDialog=it=>{it=it||nextIt();if(!it)return;const st=fitSteps(it.sg),fn=`ASRun-${it.date}-${it.t}`;
  modal(`<h3>Envoyer à la montre</h3><p class="sub">${T[it.t].n} · ${it.mn} min · ${pd(it.date).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}</p>
  <p>Séance structurée en ${st.length} étapes, chacune avec sa plage d’allure : la montre affiche la cible et t’alerte si tu en sors.</p>
- <div class="card" style="margin:10px 0">${gaOn?`<b>Garmin Connect</b><p class="sub" style="margin:4px 0 10px">Envoi direct dans ton calendrier Garmin, pour le ${pd(it.date).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric'})}.</p><button class="b1" id="gaSend1" style="width:100%">Envoyer sur Garmin Connect</button>`:`<b>Tu as une Garmin ?</b><p class="sub" style="margin:4px 0 10px">Connecte Garmin Connect : tes séances partiront toutes seules vers ta montre.</p><button class="b2" id="gaConn1" style="width:100%">Connecter Garmin Connect</button>`}</div>
- <p class="sub" style="margin:0">Sinon, avec le fichier .fit :</p>
+ ${gaOn||CFG.GARMIN_CLIENT_ID?`<div class="card" style="margin:10px 0">${gaOn?`<b>Garmin Connect</b><p class="sub" style="margin:4px 0 10px">Envoi direct dans ton calendrier Garmin, pour le ${pd(it.date).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric'})}.</p><button class="b1" id="gaSend1" style="width:100%">Envoyer sur Garmin Connect</button>`:`<b>Tu as une Garmin ?</b><p class="sub" style="margin:4px 0 10px">Connecte Garmin Connect : tes séances partiront toutes seules vers ta montre.</p><button class="b2" id="gaConn1" style="width:100%">Connecter Garmin Connect</button>`}</div>
+ <p class="sub" style="margin:0">Sinon, avec le fichier .fit :</p>`:''}
  <ol class="how"><li><b>Garmin</b> : branche la montre en USB et copie le .fit dans le dossier <b>GARMIN/NewFiles</b>. La séance apparaît dans Entraînement › Entraînements.</li><li><b>Autres marques</b> : importe le .fit dans une plateforme qui synchronise les séances avec ta montre (Intervals.icu ou TrainingPeaks, selon ta marque).</li></ol>
  <div class="rw"><button class="bg" id="fx">Fermer</button><button class="b1" id="fdl">Télécharger la séance (.fit)</button></div><p class="sub" id="fmsg" style="margin-top:8px"></p>`);
  $('fx').onclick=close;if($('gaSend1'))$('gaSend1').onclick=async()=>{$('gaSend1').disabled=true;const ok=await gaSend(it);if(ok)close();else $('gaSend1').disabled=false};if($('gaConn1'))$('gaConn1').onclick=gaConnect;$('fdl').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([fitFile(T[it.t].n,st)],{type:'application/octet-stream'}));a.download=fn+'.fit';document.body.appendChild(a);a.click();a.remove();$('fmsg').textContent='Fichier téléchargé.'}};
@@ -1617,7 +1620,7 @@ const fnCall=async(action,body={})=>{if(!sb)throw{code:'no_backend'};const{data,
 const stErr=e=>{const c=e&&e.code;return c==='not_connected'?'Connexion Strava expirée : reconnecte-toi.':c==='athlete_limit'?'Strava limite encore le nombre d’athlètes de cette appli (mode « Single Player »).':c==='no_backend'?'Serveur non configuré.':c==='strava_down'?'Strava ne répond pas, réessaie dans un instant.':'Erreur Strava ('+(c||'inconnue')+').'};
 const stConnect=()=>{const id=CFG.STRAVA_CLIENT_ID;if(!id){toast('Strava n’est pas encore configuré sur ce serveur');return}if(S.demo||!S.uid){toast('Crée ton compte pour connecter Strava');return}
  location.href='https://www.strava.com/oauth/authorize?'+new URLSearchParams({client_id:id,redirect_uri:APP_URL,response_type:'code',approval_prompt:'auto',scope:'read,activity:read_all,activity:write',state:'strava'})};
-const stStatus=async()=>{if(!sb||!S.uid)return;try{const d=await fnCall('status');S.strava=Object.assign(S.strava||{},{on:!!d.connected,name:d.athlete?[d.athlete.firstname,d.athlete.lastname].filter(Boolean).join(' '):''});renderCon();if(d.connected)stFetch(true)}catch(e){}};
+const stStatus=async()=>{if(!sb||!S.uid||!CFG.STRAVA_CLIENT_ID)return;try{const d=await fnCall('status');S.strava=Object.assign(S.strava||{},{on:!!d.connected,name:d.athlete?[d.athlete.firstname,d.athlete.lastname].filter(Boolean).join(' '):''});renderCon();if(d.connected)stFetch(true)}catch(e){}};
 const stUpload=async(gpx,name)=>{try{await fnCall('upload',{gpx,name});toast('Trace envoyée sur Strava')}catch(e){toast('Envoi Strava impossible : '+stErr(e))}};
 const stFetch=async quiet=>{if(!S.strava||!S.strava.on)return null;stBusy=true;renderCon();
  try{const since=addD(C().start,-28),d=await fnCall('activities',{after:Math.floor(pd(since).getTime()/1000)}),ign=S.strava.ign||[];
@@ -1660,9 +1663,12 @@ const gaWorkout=it=>{const v=C().vma/3.6;let o=0;const r3=x=>Math.round(x*1000)/
 const gaSend=async(it,quiet)=>{try{await gaCall('send_workout',{key:it.date+':'+it.t,date:it.date,workout:gaWorkout(it)});if(!quiet)toast('Séance envoyée : synchronise ta montre avec Garmin Connect');return true}catch(e){toast(gaErr(e));if(e&&e.code==='not_connected'){gaOn=false;renderCon()}return false}};
 const gaSendWeek=async()=>{const t=today(),items=[...weekState(monday(t)).items,...weekState(addD(monday(t),7)).items].filter(i=>i.date>=t&&i.date<=addD(t,7)&&!i.done);if(!items.length){toast('Aucune séance à venir cette semaine');return}
  gaBusy=true;renderCon();let n=0;for(const it of items){if(await gaSend(it,true))n++;else break}gaBusy=false;renderCon();if(n)toast(`${n} séance${n>1?'s':''} envoyée${n>1?'s':''} sur Garmin Connect`)};
+/* one line on the home screen until a first file is imported, or until it is closed for good */
+const fiHint=()=>{if(!S.uid||S.demo||!S.cfg||S.runs.some(r=>r.sid))return false;try{return !localStorage.getItem('rq_fih')}catch(e){return false}};
 const renderCon=()=>{const s=S.strava,ns=s&&s.on?stPend.length:0,ng=gaOn?gaPend.length:0,np=ns||ng;
  $('conDot').hidden=!(np||stMsg||gaMsg);$('pend').hidden=!np;$('pend').innerHTML=np?`<span>${np} nouvelle${np>1?'s':''} course${np>1?'s':''} sur ${ns?'Strava':'Garmin Connect'}.</span><button id="pdI">Importer</button>`:'';if(np)$('pdI').onclick=ns?stReview:gaReview;
- {const on=[s&&s.on?'Strava':'',gaOn?'Garmin Connect':''].filter(Boolean);$('conS').textContent=on.length?'Connecté : '+on.join(', '):'Strava, Garmin, GPS, ceinture cardio, montre'}
+ {const on=[s&&s.on?'Strava':'',gaOn?'Garmin Connect':''].filter(Boolean);$('conS').textContent=on.length?'Connecté : '+on.join(', '):(CFG.STRAVA_CLIENT_ID?'Strava, ':'')+(CFG.GARMIN_CLIENT_ID?'Garmin, ':'')+'Fichiers de ta montre, GPS, ceinture cardio'}
+ $('conSt').hidden=!(CFG.STRAVA_CLIENT_ID||s&&s.on);$('conGa').hidden=!(CFG.GARMIN_CLIENT_ID||gaOn);$('fiH').hidden=!fiHint();
  $('sStat').innerHTML=stBusy?'Connexion…':stMsg?`<span class="wn2">${esc(stMsg)}</span>`:s&&s.on?`<span class="ok2">Connecté${s.name?' · '+esc(s.name):''}</span>${stPend.length?` · <b>${stPend.length} nouvelle${stPend.length>1?'s':''} sortie${stPend.length>1?'s':''}</b>`:''}`:'Non connecté';
  $('sBtn').innerHTML=s&&s.on?`<button class="b1" id="sSync">${stPend.length?'Importer':'Synchroniser'}</button><button class="bg" id="sOff">Déconnecter</button>`:`<button class="b1" id="sOn">Connecter Strava</button>`;
  if($('sSync'))$('sSync').onclick=stReview;if($('sOn'))$('sOn').onclick=stConnect;if($('sOff'))$('sOff').onclick=async()=>{try{await fnCall('disconnect')}catch(e){}S.strava={on:false,ign:(S.strava||{}).ign||[]};stPend=[];stMsg='';save();toast('Strava déconnecté')};
@@ -2125,6 +2131,7 @@ const crossReview=(l,next)=>{
   dlg.classList.remove('wide');close();if(n){save(true);render();const lv1=lvOf(asTot());toast((lv1>lv0?'Niveau AS '+lv1+' ! ':'')+n+' sortie'+(n>1?'s':'')+' vélo ou natation : +'+xp+' XP')}setTimeout(next,n?600:0)}};
 $('wkFit').onclick=()=>weekFit();
 $('fiBtn').onclick=()=>{$('fiIn').value='';$('fiIn').click()};
+$('fiJ').onclick=$('fiHi').onclick=conOpen;$('fiHx').onclick=()=>{try{localStorage.setItem('rq_fih','1')}catch(e){}$('fiH').hidden=true};
 $('fiIn').onchange=e=>fiImport(e.target.files);
 $('fiHow').onclick=()=>{modal(`<h3>Exporter tes courses</h3>
  <p><b>Depuis ta montre Garmin</b> (le plus simple) : branche-la à ton ordinateur en USB, ouvre le dossier <b>GARMIN › Activity</b> et choisis les fichiers .fit des courses voulues.</p>
@@ -2162,6 +2169,69 @@ const start=async()=>{S=blank();render();
 start();
 }
 </script>
+<script>/*AS-AVIS*/
+window.AS_AVIS={app:'run',name:'AS Run',cache:'as-run-',sb:()=>window.asSb&&asSb()};
+/* AS Coaching · "Donner mon avis", shared by every AS app (same code everywhere: edit as-avis.js, then run patch_avis.py).
+   Usage: window.AS_AVIS={app, name, cache, sb} before this code, and any button carrying data-avis.
+   Signed in: the message goes to the "avis" table with app, version, device and screen. Otherwise, or if it fails: by e-mail. */
+(function(){
+ const C=window.AS_AVIS,TO='asfullcoaching@gmail.com',KINDS=[['bug','Un problème'],['idee','Une idée'],['autre','Autre chose']];
+ const css=`.avb{width:44px;min-height:44px;margin:-3px 0;padding:0;border:0;background:none;color:#fff;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:600 12px/1.1 Inter,system-ui,sans-serif;flex:none;cursor:pointer}
+.avb:hover{background:#ffffff1a}.avb:focus-visible{outline:3px solid #1ea7ff;outline-offset:2px}
+@media(max-width:379px){.avb~.pill>span{display:none}.avb~.pill{padding-left:12px}.hbtn~.avb{margin-left:-8px}}
+@media(max-width:350px){.hbtn~.avb~.pill{padding:4px}.hbtn~.avb~.pill>span{display:flex}}
+@media(max-width:339px){.bar1:has(.avb) .asic{display:none}.bar1 .appn b{white-space:nowrap}}
+.asav{outline:none;box-sizing:border-box;border:0;border-radius:22px 22px 0 0;margin:auto auto 0;width:100%;max-width:560px;max-height:92vh;max-height:92dvh;overflow:auto;padding:18px 16px calc(16px + env(safe-area-inset-bottom));background:#fff;color:#0e0f12;font:16px/1.45 Inter,system-ui,sans-serif;text-align:left}
+@media(min-width:600px){.asav{margin:auto;border-radius:22px}}
+.asav::backdrop{background:#0e0f1299}.asav *{box-sizing:border-box}
+.asav h2{font:900 22px/1.15 Archivo,sans-serif;font-stretch:112%;margin:0}.asav p{margin:6px 0 0;font-size:14px;color:#5b6070;overflow-wrap:anywhere}
+.asav fieldset{border:0;padding:0;margin:14px 0 0;min-width:0;display:flex;gap:8px;flex-wrap:wrap}.asav legend,.asav .avl{display:block;font-size:14px;font-weight:600;padding:0;margin:0 0 6px}
+.asav .avk{position:relative;display:flex;margin:0;padding:0;width:auto;border:0;background:none}.asav .avk input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}.asav .avk span{display:flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid #c9cdd8;border-radius:99px;font-size:15px;font-weight:600}
+.asav .avk input:checked+span{background:#0e0f12;border-color:#0e0f12;color:#fff}.asav .avk input:focus-visible+span{outline:3px solid #1ea7ff;outline-offset:2px}
+.asav textarea{display:block;width:100%;min-height:120px;border:1px solid #8a90a0;border-radius:14px;padding:12px;font:16px/1.45 Inter,system-ui,sans-serif;color:#0e0f12;background:#fff;resize:vertical;margin:0}.asav textarea:focus-visible{outline:3px solid #1ea7ff;outline-offset:1px}
+.asav .avr{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}.asav .avr>*{flex:1 1 130px;min-height:48px;border-radius:14px;font:700 16px/1.2 Inter,system-ui,sans-serif;padding:0 14px;cursor:pointer;display:flex;align-items:center;justify-content:center;text-decoration:none;text-align:center}
+.asav .avy{border:0;background:#0e0f12;color:#fff}.asav .avy:disabled{opacity:.5}.asav .avn{border:1px solid #c9cdd8;background:#fff;color:#0e0f12}.asav .avr>:focus-visible{outline:3px solid #1ea7ff;outline-offset:2px}
+.asav .ave{color:#b3261e;font-size:14px;margin-top:8px}.asav .ave:empty{display:none}`;
+ const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ let dlg=null,text='',kind='',info=null;
+ const wait=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(Error('timeout')),ms))]);
+ /* the cache name in sw.js is the version really installed on this device: nothing else to keep up to date */
+ const version=async()=>{try{const k=(await caches.keys()).filter(x=>x.startsWith(C.cache)).map(x=>x.slice(C.cache.length));return k.sort((a,b)=>parseInt(b.slice(1))-parseInt(a.slice(1)))[0]||''}catch(e){return''}};
+ const device=async()=>{const u=navigator.userAgent,g=r=>(u.match(r)||[])[1]||'';let o='',m='',b='';
+  if(/iPhone|iPod/.test(u))o='iPhone';else if(/iPad/.test(u)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)o='iPad';
+  if(o){const v=g(/OS (\d+[_.]\d+)/).replace('_','.');if(v)o+=', iOS '+v+(parseFloat(v)>=18.6?' ou plus récent':'')}
+  else if(/Android/.test(u)){o='Android '+g(/Android ([\d.]+)/);m=g(/Android [\d.]+; ([^;)]+)/);if(m==='K'||/^(Mobile|Tablet)$/.test(m))m=''}
+  else o=/Windows/.test(u)?'Windows':/Macintosh/.test(u)?'Mac':/CrOS/.test(u)?'Chromebook':/Linux/.test(u)?'Linux':'Appareil inconnu';
+  const n=[['Edge',/Edg(?:A|iOS)?\/(\d+)/],['Samsung Internet',/SamsungBrowser\/(\d+)/],['Opera',/OPR\/(\d+)/],['Firefox',/(?:Firefox|FxiOS)\/(\d+)/],['Chrome',/(?:Chrome|CriOS)\/(\d+)/],['Safari',/Version\/([\d.]+).*Safari/]].find(x=>x[1].test(u));if(n)b=n[0]+' '+g(n[1]);
+  try{const h=await wait(navigator.userAgentData.getHighEntropyValues(['model','platformVersion']),800);if(h.model)m=h.model;if(/^Android/.test(o)&&h.platformVersion)o='Android '+h.platformVersion.replace(/(\.0)+$/,'')}catch(e){}
+  const app=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
+  return[m,o,b,app?'appli installée':'dans le navigateur',innerWidth+'×'+innerHeight].filter(Boolean).join(', ').slice(0,200)};
+ const screen=()=>{const e=document.querySelector('nav [aria-current="page"],nav [aria-current="true"],nav .on,nav .active')||document.querySelector('main h1,main h2');return e?e.textContent.trim().slice(0,40):''};
+ const about=i=>[C.name+(i.version?' '+i.version:''),i.screen?'écran '+i.screen:'',i.device].filter(Boolean).join(' · ');
+ const mail=()=>'mailto:'+TO+'?subject='+encodeURIComponent('Avis sur '+C.name)+'&body='+encodeURIComponent((text.trim()||'(écris ton avis ici)').slice(0,1500)+'\n\n---\n'+about(info));
+ /* signed in, online and the table answers; if not, the form switches to e-mail */
+ const user=async()=>{const s=C.sb&&C.sb();if(!s)return null;try{const r=await wait(s.auth.getSession(),6000);if(!(r.data&&r.data.session&&r.data.session.user))return null;const q=await wait(Promise.resolve(s.from('avis').select('id').limit(1)),6000);return q.error?null:s}catch(e){return null}};
+ const shut=()=>{if(dlg&&dlg.open)dlg.close()};
+ const thanks=()=>{dlg.innerHTML='<h2 tabindex="-1">Merci !</h2><p role="status">Ton avis est bien arrivé.</p><div class="avr"><button type="button" class="avy" data-x>Fermer</button></div>';dlg.querySelector('[data-x]').onclick=shut;dlg.querySelector('[data-x]').focus()};
+ const form=signed=>{dlg.innerHTML=`<form novalidate><h2 id="avT">Donner mon avis</h2><p>${signed?'Un bug, une phrase pas claire, une envie : tout est utile.':'Ton avis partira avec ton appli e-mail.'}</p>
+<fieldset><legend>C’est plutôt</legend>${KINDS.map(k=>`<label class="avk"><input type="radio" name="avk" value="${k[0]}" ${kind===k[0]?'checked':''}><span>${k[1]}</span></label>`).join('')}</fieldset>
+<label class="avl" for="avX" style="margin-top:14px">Ton message</label><textarea id="avX" maxlength="4000" placeholder="Ce que tu faisais, ce que tu attendais…">${esc(text)}</textarea>
+<div class="ave" role="alert"></div><p style="font-size:13px">Envoyé avec : ${esc(about(info))}.</p>
+<div class="avr"><button type="button" class="avn" data-x>Annuler</button>${signed?'<button type="submit" class="avy">Envoyer</button>':`<a class="avy" data-m href="${esc(mail())}">Écrire l’e-mail</a>`}</div></form>`;
+  const f=dlg.querySelector('form'),x=f.querySelector('textarea'),er=f.querySelector('.ave'),ml=()=>{const a=f.querySelector('[data-m]');if(a)a.href=mail()};
+  x.oninput=()=>{text=x.value;ml()};f.onchange=e=>{if(e.target.name==='avk')kind=e.target.value};f.querySelector('[data-x]').onclick=shut;
+  f.onsubmit=async e=>{e.preventDefault();e.stopPropagation();const b=f.querySelector('.avy');if(b.disabled||!signed)return;if(!text.trim()){er.textContent='Écris ton message d’abord.';x.focus();return}
+   b.disabled=true;b.textContent='Envoi…';er.textContent='';
+   try{const s=await user();if(!s)throw Error('session');const r=await wait(Promise.resolve(s.from('avis').insert({app:C.app,version:info.version||null,appareil:info.device||null,ecran:info.screen||null,genre:kind||'autre',texte:text.trim()})),15000);if(r.error)throw r.error;text='';kind='';if(dlg.contains(f))thanks()}
+   catch(z){if(!dlg.contains(f))return;b.disabled=false;b.textContent='Réessayer';er.innerHTML='L’envoi n’a pas marché. Ton texte est gardé : réessaie, ou <a data-m style="color:inherit">envoie-le par e-mail</a>.';ml()}};
+  };
+ const open=async()=>{if(dlg&&dlg.open)return;const at=screen();if(!dlg){dlg=document.createElement('dialog');dlg.className='asav';dlg.setAttribute('aria-label','Donner mon avis');['keydown','keyup','click','submit','change','input'].forEach(t=>dlg.addEventListener(t,e=>{if(t==='click'&&e.target===dlg)shut();e.stopPropagation()}));document.body.appendChild(dlg)}
+  dlg.innerHTML='<h2>Donner mon avis</h2><p>Un instant…</p>';dlg.showModal();
+  const[v,d,s]=await Promise.all([version(),device(),user()]);info={version:v,device:d,screen:at};if(dlg.open)form(!!s)};
+ const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
+ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-avis]');if(!b)return;e.preventDefault();open()});
+})();
+/*END-AS-AVIS*/</script>
 <script>window.AS_INSTALL={name:'AS Run',key:'run',bottom:88};
 /* AS Coaching · install banner shared by every AS app.
    Shows "Installer" where the browser allows it (Android, Chrome, Edge) and the steps on iPhone/iPad.

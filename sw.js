@@ -1,5 +1,5 @@
 // AS Run : service worker (appli installable, ouverture hors ligne). Réseau d'abord, cache en secours.
-const CACHE = 'as-run-v27';
+const CACHE = 'as-run-v28';
 const SHELL = ['./', './index.html', './config.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
